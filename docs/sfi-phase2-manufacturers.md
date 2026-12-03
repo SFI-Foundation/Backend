@@ -127,21 +127,15 @@ internal dashboards/controllers; changed-file/artifact scans find no private val
 5. Confirm staff authorization policy and reminder wording before any later
    production rollout or notification delivery work.
 
-## Review branches
+## Review branches and final integration
 
-Local frontend and backend implementation branches are both named
-`phase2/manufacturer-records-20261202`. The original local
-`demo/board-review-20261125` branches were rebased onto their current origin/main;
-frontend required one homepage conflict resolution preserving the merged refresh.
-PR #44 remains open (currently not draft), #50 remains open draft, neither has a
-submitted review. Remote branches were not pushed or changed. No merge or deploy
-was performed. Existing unrelated backend main edits were preserved.
+Both Phase 2A branches are `phase2/manufacturer-records-20261202`. The board branches are `demo/board-review-20261125`, replayed onto frontend main `f14004063` and backend main `acb4a50`. Frontend #44's homepage conflict preserves the approved merged UI; the original backend board patch is identical after replay. Unrelated primary-checkout backend edits remain untouched.
 
-GitHub status at handoff: frontend #44 is open, not draft, with a conflict against
-main; backend #50 is open draft and mergeable. Neither has a submitted review.
-The frontend conflict has been resolved on the local review branch and integrated
-into this local Phase 2 branch. GitHub still reports the original conflict because
-publishing the rebased branch is intentionally deferred for user review.
+Existing board PRs [Frontend #44](https://github.com/SFI-Foundation/Frontend/pull/44) and [Backend #50](https://github.com/SFI-Foundation/Backend/pull/50) target main. Separate cross-linked Phase 2A drafts target those board branches, keeping the private relational integration and authenticated dashboard diff distinct. The user has authorized the audited draft publication, with no merge, auto-merge, deployment, or Phase 2B work.
+
+Final backend discovery: **99 run, 96 passed, 3 optional disposable-MySQL checks skipped** because SFI_QA_MYSQL_URI is unset. The paired frontend integration report individually reviews the original 28 test failures, the additional signup alias, bridge/style repairs, and the unchanged unrelated Sass architecture blocker on main. Repaired frontend Node discovery: **162 passed, zero failed/skipped**; six frontend Python tests and both real Flask bridges also pass.
+
+The isolated preview catalog now includes the existing source bundle's public specification metadata, with public PDFs 1.1 and 3.3 verified by the existing official-site validator. A private backup precedes that catalog import. The digest of all ten manufacturer tables is identical before/after; no imported manufacturer record is changed. Persistent records and both publication gates are checked again after the final managed restart. Raw evidence and all confidential data remain outside GitHub.
 
 ## Changed files
 
