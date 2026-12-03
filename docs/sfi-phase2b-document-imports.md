@@ -5,6 +5,10 @@ contains merged board review and Phase 2A #54. Its frontend counterpart starts a
 `2602b9952` (merged #52). Use the paired frontend guide for localhost navigation.
 No push, PR creation, merge or deployment is part of this implementation.
 
+Interactive demonstrations and sample downloads are removed. Synthetic Word
+generation lives only in tests/fixtures/documents.py and is never imported by an
+application module. Existing private records and real pending reviews remain.
+
 ## Database and storage
 
 Three additive tables are created explicitly by `model.sfi_import.upgrade(engine)`:
@@ -82,7 +86,6 @@ All responses are private/no-store, nosniff and no-referrer. Write requests requ
 | DELETE `/{id}` | `{revision}` redact/remove uncommitted review and original file |
 | GET `/{id}/original` | Authorized original download |
 | POST `/history` | `{query,status,offset}` owner-scoped search, 50 results/page |
-| GET `/example.docx` | Deterministic fictional example, generated locally, authenticated download |
 
 An import's original extracted plan never changes. Staff edits/correction reasons
 are saved in a separate plan and delta history. Linking keeps existing values only
@@ -132,34 +135,28 @@ documents as DOCX for review. No alternate canonical parser or cloud converter
 was introduced. The Aspose evaluation tool used once to create the fictional
 fixture is not a runtime dependency and is never called by uploads.
 
-## Verified local results (2026-12-02)
 
-- Frontend independent Node suite: **170 passed, 0 failed, 0 skipped**, with the
-  completed production artifact supplied. Python conversion/entrypoint suite:
-  **6 passed**. Profile HTTP bridge: **7 passed**; gear HTTP bridge: **1 passed**.
-- Backend discovery: **115 run, 112 passed, 3 optional MySQL tests skipped**;
-  new document-import coverage includes **16 tests**, all passed. Isolated
-  backend profile/preferences/authorization tests: **22 passed**; configuration
-  checks: **2 passed**. The final
-  genuine Word fixture also passed all **5 focused format tests**.
-- Full production and default-off development builds completed. Strict import/
-  demo gates, scoped Sass compilation, 13 unique licensed photographs, six
-  homepage cards, and 15 pages/584 internal navigation/asset targets passed.
-- Actual localhost Chromium and Windows Edge passed staff authentication, upload,
-  durable edits, explicit coverage, transaction confirmation, history and mobile
-  layout. Genuine `.doc` conversion and confirmation passed in Chromium. Existing
-  dashboard tabs refresh after imports; duplicate confirmations are harmless.
-- Source watch behavior passed reversible frontend polling and backend stat-reload
-  checks. No real-record screenshots or traces were made; fictional-only visual
-  inspection used the existing light/default and Midnight preference engine.
-- Private source/credential scans cover outgoing changes and both generated public
-  builds. The only committed binary is the documented, hash-verified fictional
-  legacy Word fixture in backend tests. Original database and all three actual
-  source-document hashes are unchanged; private storage permissions are restricted.
+## Data cleanup and current operation
 
-Known limitations: wvWare rejects some LibreOffice-generated `.doc` table layouts
-within bounded processing limits; save those as `.docx`. The existing full Sass
-architecture audit still reports the unchanged, unused `_chatbot.scss`; scoped
-compilation and visual regression checks pass. MySQL verification is opt-in and
-was not run without its disposable schema. Private imports remain local-only and
-explicitly enabled; general record editing/audit management belongs to Phase 2D.
+Verification records were removed only after a restricted SQLite backup and a
+provenance manifest. Source hashes, immutable original proposals and committed
+import results identified the complete fictional subgraph. The removal transaction
+checked for mixed real/fixture associations, verified every other table unchanged,
+and compared the surviving manufacturer graph with the independent Phase 2A DB.
+
+The existing real pending review was retained byte-for-byte in its original/source/
+reviewed fields; comparison metadata was refreshed through its authorized staff
+API. Only proven fixture stages, events, source links and canonical records were
+removed. Removed originals are quarantined beside the private backup, outside
+active storage. Real import history/provenance remains persistent. No source row,
+association or actual source document was inferred to be fictional from its name.
+
+The running service uses actual current dates and exposes reminder previews only;
+there is no delivery or scheduling route. Public/main configurations register no
+private import routes. The existing /local-demo/ account selector, --demo-accounts
+seeding and the interactive synthetic-data test server are retired. Fixtures and
+synthetic accounts remain confined to isolated automated tests. See the paired
+frontend guide for current 4500/8605 operation and the local verification report for
+final results. No demonstration database is selected by the managed launcher.
+
+Final removal, preservation and regression results: [administrative verification](sfi-phase2b-administration-verification.md).

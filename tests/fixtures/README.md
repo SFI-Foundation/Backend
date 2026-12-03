@@ -11,7 +11,8 @@ only, not an application or test-suite dependency.
 SHA-256: `c71913f71f2272315ca5a9cbed8c90fac911db4d2776bb0b114e73fe0e9df23e`.
 
 The format tests validate its real OLE streams and reject encrypted FIB flags.
-The local browser walkthrough uploads the fixture through configured wvWare.
+Only isolated automated verification uploads this fixture through configured wvWare.
+The running application has no sample-document route, generator, or download.
 Modern fictional documents are generated in memory by tests. Some LibreOffice
 Word 97 tables stall wvWare; bounded workers safely reject them and recommend a
 DOCX copy. That converter compatibility limitation is documented separately.

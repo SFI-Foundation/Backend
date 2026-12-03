@@ -57,13 +57,10 @@ Changed frontend files:
 
 - `.gitignore`
 - `_sass/sfi/pages/_specs.scss`
-- `assets/js/sfi/manufacturer-demo.js`
 - `assets/js/sfi/spec-search.js`
 - `docs/sfi-phase1.md`
-- `navigation/sfi-manufacturer-demo.md`
 - `navigation/sfi-specs.md`
 - `scripts/test-sfi-api-config.mjs`
-- `scripts/test-sfi-manufacturer-demo.mjs`
 - `scripts/test-sfi-phase1-browser.cjs`
 - `scripts/test-sfi-spec-search.mjs`
 
@@ -121,7 +118,7 @@ Frontend working directory: `/home/ruhaanb622/sfi-foundation/phase1/Frontend`.
 ```bash
 npm test
 npm run test:phase1
-node --test --test-isolation=none scripts/test-sfi-profile.mjs scripts/test-sfi-gear.mjs scripts/test-sfi-spec-search.mjs scripts/test-sfi-manufacturer-demo.mjs
+node --test --test-isolation=none scripts/test-sfi-profile.mjs scripts/test-sfi-gear.mjs scripts/test-sfi-spec-search.mjs
 node scripts/test-sfi-integration.mjs /home/ruhaanb622/sfi-foundation/SFI-Backend/venv/bin/python /home/ruhaanb622/sfi-foundation/phase1/Backend /tmp/sfi-phase1-repair-preview
 node scripts/test-sfi-gear-integration.mjs /home/ruhaanb622/sfi-foundation/SFI-Backend/venv/bin/python /home/ruhaanb622/sfi-foundation/phase1/Backend
 BUNDLE_PATH=/tmp/sfi-phase1-gems bundle exec jekyll build --disable-disk-cache --destination /tmp/sfi-phase1-repair-build
@@ -175,117 +172,13 @@ docker run --detach --name sfi-phase1-repair-mysql --publish 127.0.0.1:13367:330
 This is an isolated local QA database, not an application database configuration.
 No production secrets were supplied.
 
-## D. Running localhost and visual evidence
+## D. Current localhost verification
 
-Both actual services started successfully. Backend has no Makefile; its documented
-focused launcher was used. Frontend Makefile was inspected. Its broad `serve` and
-`dev` targets clean/convert/watch unrelated content, so the documented equivalent
-Jekyll serve command was used directly with temporary output. The existing gems
-are in /tmp/sfi-phase1-gems; bundle check confirms dependencies are satisfied.
-
-Backend:
-
-```bash
-cd /home/ruhaanb622/sfi-foundation/phase1/Backend
-PYTHON_DOTENV_DISABLED=1 ../../SFI-Backend/venv/bin/python scripts/phase1_local.py \
-  --database sqlite:////tmp/sfi-phase1-repair-local.db --port 8605 --demo-accounts
-```
-
-Frontend, in a second terminal:
-
-```bash
-cd /home/ruhaanb622/sfi-foundation/phase1/Frontend
-BUNDLE_PATH=/tmp/sfi-phase1-gems bundle exec jekyll serve \
-  --host 127.0.0.1 --port 4000 --baseurl "" \
-  --destination /tmp/sfi-phase1-repair-preview
-```
-
-These services are left running for inspection; do not launch another instance
-on occupied ports. If restarting, stop the current instances first. The prepared
-SQLite file is disposable and contains only public catalog metadata and fictional
-QA accounts. To reproduce in a fresh file, run the same launcher with `--prepare
---demo-accounts`, then the documented additive migration/import using that file's
-explicit URI. Preparation refuses existing files.
-
-Open:
-
-- http://localhost:4000/sfi-specs/
-- http://localhost:4000/sfi-manufacturer-demo/
-- http://localhost:8605/api/sfi/health
-- http://localhost:8605/local-demo/ to select a fictional admin/member role.
-- http://localhost:4000/admin/ for the existing gear portal after synthetic admin login.
-
-Use **localhost consistently** for cookies. The backend binds only loopback.
-The real browser exercises credentialed CORS and actual API responses, including
-OPTIONS; no frontend API requests are intercepted/mocked. The classifier is
-intentionally Offline in this focused sandbox. No production service is selected.
-
-Chromium command used:
-
-```bash
-LD_LIBRARY_PATH=/tmp/sfi-phase1-browser-libs/root/usr/lib/x86_64-linux-gnu \
-PLAYWRIGHT_MODULE=/tmp/sfi-phase1-browser/node_modules/playwright \
-CHROME_PATH=/home/ruhaanb622/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome \
-SFI_QA_PYTHON=/home/ruhaanb622/sfi-foundation/SFI-Backend/venv/bin/python \
-SFI_QA_NEGATIVE_HELPER=/tmp/sfi-repair-negative-validation.py \
-node scripts/test-sfi-phase1-browser.cjs
-```
-
-The helper drives the real standalone validator with an explicit synthetic wrong-
-document transport fixture, persists its result to the QA SQLite file, then the
-running API/browser verifies rejection and removal of the action. Original local
-verification evidence is restored after that QA experiment. Archive experiments
-similarly restore only their QA snapshot. There is no production mutation.
-
-**16 browser groups passed**: exact 16.1/20.1/1/20.1/2, product/mixed-case/partial
-search, empty browsing, all 111 identities and duplicate-free pagination, rapid
-typing, live verified PDF in a new tab (rendered and reviewed), unverified/missing
-PDFs, negative revalidation, compact mobile input/no overflow, anonymous/member
-write denial, malformed inputs, real UI add/unchanged verified save/edit,
-canonical archive/restore for one/two legacy rows, concurrent HTTP creation,
-existing gear approval/rejection, five fictional manufacturers/search/filters,
-and reminder accessibility/validation/disable/expiry/reset with no messages sent.
-
-No page JavaScript exceptions occurred. Console HTTP errors correspond to deliberate
-401/403/400/409/410 negative cases, plus the QA login page's harmless missing
-`http://localhost:8605/favicon.ico`. There were no unexpected application API 404s
-or 5xx responses. Ten ERR_ABORTED requests were navigation/preflight cancellations;
-completed critical flows were asserted. No reminder POST requests occurred.
-
-All **19 actual screenshot images** were opened and visually reviewed, not merely
-checked for existence. Initial defects were corrected and replaced with final
-screenshots: mobile height, anchor placement, repeated descriptions and controls/
-card alignment. Final layouts have readable text/statuses, visible keyboard focus,
-usable controls, wrapping labels and no horizontal overflow at 390px. Long pages
-scroll vertically as expected.
-
-Evidence is Git-ignored under
-`/home/ruhaanb622/sfi-foundation/phase1/Frontend/qa-evidence/`, accessible through
-`/home/ruhaanb622/sfi-foundation/phase1/qa-evidence/` (a local symlink). Ignore
-behavior was checked with git check-ignore. `browser-results.json` holds check,
-viewport, console and network results; screenshots are not committed.
-
-| Screenshot | Viewport | Visual review |
-| --- | --- | --- |
-| `01-spec-desktop.png` | 1440×1000 | Reviewed |
-| `01-spec-desktop-search.png` | 1440×1000 | Reviewed |
-| `03-search-16.1.png` | 1440×1000 | Reviewed |
-| `04-search-20.1-1.png` | 1440×1000 | Reviewed |
-| `05-search-20.1-2.png` | 1440×1000 | Reviewed |
-| `06-all-categories.png` | 1440×1000 | Reviewed |
-| `07-verified-pdf-action.png` | 1440×1000 | Reviewed |
-| `07-opened-verified-pdf.png` | 1440×1000 | Reviewed |
-| `08-unverified-pdf.png` | 1440×1000 | Reviewed |
-| `08-negative-revalidation.png` | 1440×1000 | Reviewed |
-| `02-spec-mobile.png` | 390×844 | Reviewed |
-| `11-input-validation.png` | 1440×1000 | Reviewed |
-| `12-admin-canonical-management.png` | 1440×1000 | Reviewed |
-| `13-existing-gear-review.png` | 1440×1000 | Reviewed |
-| `09-manufacturer-dashboard.png` | 1440×1000 | Reviewed |
-| `11-reminder-validation.png` | 1440×1000 | Reviewed |
-| `10-reminder-settings.png` | 1440×1000 | Reviewed |
-| `09-manufacturer-mobile.png` | 390×844 | Reviewed |
-| `10-reminder-mobile.png` | 390×844 | Reviewed |
+Historical interactive sample-data servers are retired. Use the current
+[administrative guide](sfi-phase2b-document-imports.md). Normal password
+login, staff permissions and actual manufacturer source provenance are required;
+fixtures remain confined to isolated automated tests. Public catalog, PDF and gear
+regressions above remain part of the complete suites.
 
 ## E. Git safety
 
@@ -326,7 +219,6 @@ rows/111 identities, with a no-op second import. This does not replace backup,
 restore, credential review and deployment checks on the eventual target version.
 The container remains isolated and can be stopped after inspection.
 
-Reminders and manufacturer management remain a fictional in-memory prototype.
 No real notifications, real manufacturer records or production operational claims
 are made. Existing tracked credential history still requires owner review as
 already documented before this repair. No deployment is authorized by this report.

@@ -3,7 +3,6 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
-import io
 import json
 import os
 import re
@@ -12,7 +11,6 @@ import tempfile
 import subprocess
 import sys
 import uuid
-import zipfile
 from flask import Blueprint, current_app, g, request, send_file
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
@@ -358,27 +356,3 @@ def original(identifier):
         path=storage()/stage.storage_name
         if not path.is_file():return {'message':'Document unavailable.'},404
         return send_file(path,as_attachment=True,download_name=stage.filename,mimetype='application/octet-stream',max_age=0,conditional=False)
-
-
-def example_document():
-    """A generated fictional fixture, never a copy of confidential source data."""
-    from xml.sax.saxutils import escape
-    def p(text):return '<w:p><w:r><w:t xml:space="preserve">'+escape(text)+'</w:t></w:r></w:p>'
-    def cell(text):return '<w:tc>'+''.join(p(line) for line in text.split('\n'))+'</w:tc>'
-    rows=[['Product','Lab Report #','Current Test Date','Expiration','Spec'],
-        ['Spin Test:\nFictional demo flywheel A\nFictional steel','FICT-IMPORT-101','01/31/2026','03/31/2027','Fictional class A'],
-        ['Burst Test:\nFictional demo flywheel B\nFictional aluminum','FICT-IMPORT-101','02/01/2026','05/31/2027','Fictional class B'],
-        ['Heat Test:\nFictional demo flywheel A\nFictional steel','FICT-IMPORT-202','','Unknown','Fictional class A']]
-    xml='<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+p('Manufacturer: Fictional Import Workshop')+p('SFI Specification: 1.1')+'<w:tbl>'+''.join('<w:tr>'+''.join(cell(c) for c in row)+'</w:tr>' for row in rows)+'</w:tbl></w:body></w:document>'
-    output=io.BytesIO()
-    with zipfile.ZipFile(output,'w',zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr(zipfile.ZipInfo('[Content_Types].xml',(2026,1,1,0,0,0)),'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
-        archive.writestr(zipfile.ZipInfo('_rels/.rels',(2026,1,1,0,0,0)),'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>')
-        archive.writestr(zipfile.ZipInfo('word/document.xml',(2026,1,1,0,0,0)),xml)
-    return output.getvalue()
-
-
-@imports_api.get('/example.docx')
-@staff_only
-def example():
-    return send_file(io.BytesIO(example_document()),as_attachment=True,download_name='Fictional Import Workshop SFI 1.1 Test Reports on File.docx',mimetype='application/vnd.openxmlformats-officedocument.wordprocessingml.document',max_age=0,conditional=False)

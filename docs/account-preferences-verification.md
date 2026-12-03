@@ -15,7 +15,6 @@ were preserved; this branch was implemented in a separate worktree.
 | Cross-device writes | VERIFIED | Two authenticated clients; DB record inspection; reverse update and 409 stale revision |
 | Browser/account integration | VERIFIED | Companion frontend evidence uses real Chromium cookies → Flask HTTP → isolated SQLite records; member/admin profile editing and account isolation |
 | General regressions | PARTIALLY VERIFIED | 77 run: 74 passed; 3 independent opt-in catalog MySQL tests skipped |
-| Disposable customer demo startup | VERIFIED | `--demo` starts real Flask on 8865 and returns 23 synthetic catalog entries, then stops |
 | Production setup/deployment | BLOCKED | Requires operator-approved production DB/network, secrets, migration/backup plan and domain/cookie deployment verification; none was modified |
 
 SQLite is the documented local fallback; authenticated MySQL is required in
@@ -32,7 +31,7 @@ conventions. No notification subscriptions, credentials or privileged roles ente
 the settings record.
 
 See README for exact setup/test commands, migration/rollback and troubleshooting.
-The frontend's `docs/customer-preferences-demo.md` provides the customer sequence;
+The current `docs/sfi-phase2b-document-imports.md` guide describes administrative operation;
 `docs/teacher-deployment-preferences-verification.md` contains the combined report,
 language coverage, responsive/theme/accessibility evidence and screenshots.
 
@@ -41,4 +40,4 @@ Existing catalog PDF approval/invalidation and gear moderation tests remain cove
 Real camera downloads, physical phones, production hosts and other browser engines
 are not asserted as verified.
 
-Companion draft: [Frontend #39](https://github.com/SFI-Foundation/Frontend/pull/39). Backend draft: [#47](https://github.com/SFI-Foundation/Backend/pull/47). Both target main with auto-merge disabled. Fresh revalidation repeated the SQLite, MySQL, configuration, regression and disposable-demo checks above. The final frontend browser run passed 286 theme/responsive checks and 13 axe scans; its report separately discloses a pre-existing failing legacy chatbot Sass audit. No production deployment was performed.
+Companion draft: [Frontend #39](https://github.com/SFI-Foundation/Frontend/pull/39). Backend draft: [#47](https://github.com/SFI-Foundation/Backend/pull/47). Both target main with auto-merge disabled. Fresh revalidation repeated the SQLite, MySQL, configuration, regression checks above. The final frontend browser run passed 286 theme/responsive checks and 13 axe scans; its report separately discloses a pre-existing failing legacy chatbot Sass audit. No production deployment was performed.

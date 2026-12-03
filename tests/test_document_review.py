@@ -11,7 +11,7 @@ from unittest.mock import patch
 import zipfile
 from sqlalchemy import select,func
 from __init__ import db
-from api.sfi_imports import example_document
+from fixtures.documents import example_document
 from manufacturer_documents import validate,extract_docx,DocumentError
 from manufacturer_review import project,catalog_snapshot,json_text
 from model.sfi_manufacturer import Manufacturer,TestReport,TestEvidence,ProductModel,ProductTest,SourceDocument
@@ -201,7 +201,7 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(self.client.get(BASE+'/'+stage['id']+'/original').status_code,404)
     def test_every_endpoint_requires_staff_and_owner_and_no_store(self):
         stage=self.upload();other=self.app.test_client();self.login('second',other)
-        paths=[('', 'GET'),('/history','POST'),('/capabilities','GET'),('/example.docx','GET'),('/'+stage['id'],'GET'),('/'+stage['id']+'/original','GET'),('/'+stage['id']+'/process','POST'),('/'+stage['id']+'/confirm','POST'),('/'+stage['id']+'/compare','POST'),('/'+stage['id']+'/cancel','POST'),('/'+stage['id'],'PATCH'),('/'+stage['id'],'DELETE')]
+        paths=[('', 'GET'),('/history','POST'),('/capabilities','GET'),('/'+stage['id'],'GET'),('/'+stage['id']+'/original','GET'),('/'+stage['id']+'/process','POST'),('/'+stage['id']+'/confirm','POST'),('/'+stage['id']+'/compare','POST'),('/'+stage['id']+'/cancel','POST'),('/'+stage['id'],'PATCH'),('/'+stage['id'],'DELETE')]
         guest=self.app.test_client()
         for path,method in paths:
             r=guest.open(BASE+path,method=method,headers=HEAD,json={} if method not in ('GET','HEAD') else None)
@@ -216,6 +216,13 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(self.client.get(BASE,environ_base={'REMOTE_ADDR':'192.0.2.1'}).status_code,404)
         self.app.config['IS_PRODUCTION']=True;self.assertEqual(self.client.get(BASE).status_code,404)
         self.assertEqual(public_app('sqlite://').test_client().get(BASE).status_code,404)
+    def test_example_download_is_absent_for_every_account_and_configuration(self):
+        for uid in ['staff','second','ordinary','unlisted']:
+            client=self.app.test_client();self.login(uid,client)
+            self.assertEqual(client.get(BASE+'/example.docx').status_code,404)
+        self.assertEqual(self.app.test_client().get(BASE+'/example.docx?demo=true').status_code,404)
+        self.assertEqual(public_app('sqlite://').test_client().get(BASE+'/example.docx').status_code,404)
+
     def test_invalid_review_fields_and_cross_manufacturer_coverage_do_not_write(self):
         stage=self.process(self.upload());before=self.snapshot();plan=copy.deepcopy(stage['plan']);plan['manufacturers'][0]['role']='Admin'
         self.assertEqual(self.client.patch(BASE+'/'+stage['id'],json={'revision':stage['revision'],'plan':plan},headers=HEAD).status_code,422)

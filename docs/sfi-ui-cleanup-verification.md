@@ -10,4 +10,4 @@ Implementation follow-up commits: Frontend `ee9164082`; Backend `0c2ab67`. The f
 
 Executed: 58 backend regressions passed against SQLite plus a dedicated disposable MySQL schema (zero skips); 7 configuration, 7 PDF-ingestion and 13 isolated full-app authentication/profile cases passed. Rendered-client authentication and gear integrations passed. Catalog/import/PDF-verification row checksums remain unchanged in the source and disposable SQLite databases. No private artifacts are committed.
 
-Review http://localhost:4000/sfi-specs/ and the default-disabled http://localhost:4000/sfi-manufacturer-demo/ (404). The explicitly enabled development prototype is isolated at http://localhost:4100/sfi-manufacturer-demo/. Backend health is http://localhost:8605/api/sfi/health, using `/tmp/sfi-ui-cleanup-20261111.db`.
+Current review uses http://localhost:4500/sfi-specs/ and the authenticated http://localhost:4500/sfi-manufacturer-records/, paired with http://localhost:8605/api/sfi/health. See [administrative operation](sfi-phase2b-document-imports.md) for current worktrees and private storage.

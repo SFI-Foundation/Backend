@@ -190,58 +190,17 @@ or Jekyll assets directory is not private document storage.
 
 ## Launch and manual verification
 
-From Backend:
+The focused catalog service accepts an explicitly prepared database and never
+creates test accounts or exposes role-selector routes. Private manufacturer
+administration uses the managed 4500/8605 pair; see [current operation](sfi-phase2b-document-imports.md).
+Normal passwords and server-side permissions control staff access.
 
-```bash
-python scripts/phase1_local.py --database sqlite:////tmp/sfi-phase1-local.db --port 8605
-```
-
-This opt-in localhost server reuses the real catalog blueprint and database code;
-it has no real accounts. For browser administration, add `--demo-accounts` both
-when preparing a NEW sandbox and when starting it. This creates only two fictional
-accounts and requires a preparation marker. Open `http://localhost:8605/local-demo/`
-and choose a synthetic role. This opt-in sandbox also registers the real group
-and gear routes for authorized fictional QA flows. Use `localhost` consistently
-for cookie hosts. The classifier deliberately reports Offline in this sandbox. Existing classifier/profile routes belong to the full
-application and are unavailable in this focused sandbox. To test those features,
-use the normal `main.py` with an explicitly isolated `SFI_DATABASE_URI`, after
-migration; do not point it at an existing production database.
-
-From Frontend:
-
-```bash
-npm ci
-bundle install
-bundle exec jekyll serve --host 127.0.0.1 --port 4000 --baseurl "" \
-  --destination /tmp/sfi-phase1-preview
-```
-
-Open `http://localhost:4000/sfi-specs/` and
-`http://localhost:4000/sfi-manufacturer-demo/`. Existing API configuration selects
-`http://localhost:8605` locally. The demo uses memory only and resets on refresh.
-It has fictional manufacturer names and DEMO registration/specification IDs;
-no real manufacturer certification is inferred from catalog data. No jobs,
-email, SMS, account access or persistence are implemented by the prototype.
-
-Manual checklist:
-
-1. Dry-run both source lists; inspect conflicts, unmatched records and file hashes.
-   Apply only to the sandbox; repeat and confirm zero inserts/updates.
-2. Search `3.2A`, `16.1`, `25.5`, uppercase names, repeated whitespace, `harness`,
-   and a description. Exact full number must rank first when present.
-3. Select All and overlapping categories; confirm each full number appears once
-   and category badges/counts remain consistent. 25.5E stays distinct from 25.5.
-4. Check revision and rating-specific recertification details. Open verified PDFs;
-   ensure missing/outdated documents have no fabricated link.
-5. Use Tab, Enter, clear, Previous/Next and category buttons. Test narrow screens,
-   no-match queries, offline/error retry and loading announcements.
-6. Open the labeled prototype. Search/filter fictional registrations, edit an
-   expiration, change the preview instant/timezone, disable six-month/all notices,
-   and inspect upcoming/overdue messages. Refresh to confirm reset.
-7. Check leap-year/month-end and local-midnight transitions; expiration day is
-   inclusive and overdue starts on the following local calendar day.
-8. In an isolated full-app account fixture, confirm anonymous/non-admin catalog
-   writes fail and duplicate creates return 409. Never use production accounts.
+Verify exact specification/product search, category overlap and deduplication,
+pagination, revision/rating-specific recertification information, approved official
+PDF actions, unavailable-document states, keyboard controls, mobile layouts and
+error/retry behavior. Isolated automated tests cover forbidden writes, duplicate
+creation, rollback, leap-year/month-end dates and authorization. No demonstration
+manufacturer page or simulated-date controls exist.
 
 ## Rollout, rollback and limitations
 
