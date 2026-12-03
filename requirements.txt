@@ -18,3 +18,7 @@ pymysql
 psycopg2-binary
 python_dotenv
 boto3
+
+# Offline legacy manufacturer document parsing
+beautifulsoup4
+lxml

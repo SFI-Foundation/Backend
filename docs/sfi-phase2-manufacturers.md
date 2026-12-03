@@ -1,0 +1,167 @@
+# Confidential manufacturer records: local Phase 2
+
+This implementation is separate from racer item recertification. It reuses the
+application SQLAlchemy/Flask-Migrate metadata, additive migration convention,
+public specification catalog, password/JWT authentication, profile/settings
+routes, and administrator checks. The production app never imports or registers
+the confidential blueprint. It has no upload endpoint or notification jobs.
+
+## Schema
+
+- `sfi_manufacturers` owns enrollments and canonical laboratory reports.
+- `sfi_manufacturer_enrollments` links a manufacturer to the source specification
+  and optionally to the existing `sfi_specs` catalog row. Enrollment is unconfirmed.
+- `sfi_manufacturer_products` retains product descriptions as stated. A product
+  description is a provisional identity until SFI confirms a formal model ID.
+- Product classifications and material/variation lines are separate associated
+  rows, retained verbatim without inventing normalized attributes.
+- `sfi_manufacturer_reports` deduplicates report references within a manufacturer.
+  Laboratory identity is nullable and is not inferred from a report prefix.
+- `sfi_manufacturer_tests` stores each test type/description, original date
+  strings, parsed dates, interpretation state, and an unconfirmed result.
+- `sfi_manufacturer_product_tests` is a many-to-many association with source-stated
+  or needs-review coverage, its source basis, and unconfirmed required-test status.
+  One report can support many models and tests without copying the report row.
+- Source documents retain the SHA-256, private filename reference, extracted
+  paragraphs and physical table cells. Source rows retain row coordinates,
+  spans, any explicitly inherited merge cells, test references, and review flags.
+- Every entity/association includes import and modification timestamps. The source
+  snapshot retains earlier evidence; changed source versions are additive and
+  require review rather than silently replacing historical claims.
+
+The private local SQLite connections enforce foreign keys. Migration is explicit:
+`scripts/migrate_manufacturer_records.py --database PRIVATE_SQLITE_PATH`.
+It backs up an existing database privately before adding tables; existing account,
+catalog, and gear tables are preserved. No destructive downgrade is provided.
+
+## Local setup and import
+
+Use the existing backend venv and install the declared Python dependencies.
+Legacy conversion requires local `wvWare` (the distribution's `wv` package).
+No document-processing service or remote conversion is used. A locally unpacked
+converter can be supplied with `--converter` and `--converter-config`.
+
+Prepare a NEW private directory outside every repository using
+`scripts/prepare_manufacturer_local.py --directory PRIVATE_DIRECTORY`.
+It creates an isolated catalog/user/profile/settings database, a generated staff
+password, and explicit local configuration. All private directories are 0700;
+files and databases are 0600. Existing databases are never reseeded. The staff
+configuration and credentials stay outside Git.
+
+Run `scripts/import_manufacturer_records.py --sources PRIVATE_SOURCE_DIRECTORY
+--database PRIVATE_SQLITE_PATH --report PRIVATE_RECONCILIATION_JSON`.
+The tool converts all documents locally before opening its batch transaction.
+Source hash uniqueness makes exact repeated imports no-ops. Manufacturer,
+enrollment, product, report, test, and association keys also prevent duplicate
+underlying records. A failure rolls back the whole batch. Exceptions and converter
+output are suppressed on the console because they could contain private values.
+
+The importer supports the supplied single-product, multi-product, and grouped
+multi-test layouts. It retains explicit horizontal headings and vertical merge
+provenance without filling ordinary blank cells. Repeated report numbers within
+a manufacturer resolve to one canonical report. Exact material-text overlaps
+produce review candidates, never confirmed product coverage. Unsupported rows
+remain in the source/review ledger. Formal model identifiers, required tests,
+laboratories, outcomes, enrollment, and ambiguous date interpretations are not
+invented.
+
+The private reconciliation JSON compares every stored test description, report
+number, current date string, and expiration string with its source row. It also
+lists associated products and review reasons. Do not copy it into either Git
+repository or include it in a PR, report attachment, log, screenshot, or trace.
+
+## Access and runtime
+
+The local-only `scripts/manufacturer_local.py` requires a private database and
+explicit enabled configuration. It binds 127.0.0.1 and requires local Host/peer
+addresses. The read route is `GET /api/sfi/private/manufacturers`; it accepts only
+local preview origins and uses existing password/JWT/session authentication.
+Authorized access requires both administrator authorization and a separately
+configured staff UID allowlist. Being registered, choosing a manufacturer role,
+or being an unlisted administrator does not grant access. Responses use no-store.
+Default/public startup has no private route; runtime/production gates fail closed.
+There is no synthetic role-switch login in this app and no public registration
+endpoint. Existing public profile and preference APIs remain available to the
+local staff account.
+
+The root launcher and managed GNUmakefile select the Phase 2 frontend/backend
+worktrees at localhost 4500/8605. Effective configuration and source inspection are
+in the frontend guide. Generated credentials are in the private preview directory;
+never paste them into committed files or command arguments.
+
+## Verification and reconciliation totals
+
+The three actual documents produced 3 manufacturers, 3 enrollments, 5 provisional
+product identities, 11 distinct reports, 12 test entries, 5 classification rows,
+8 material/variation rows, 3 source snapshots, and 19 source rows. Six associations
+are source-stated; two material-coverage candidates need review. Six tests have
+no confirmed product coverage. Repeated report references use the same report
+record. The second import skipped all three documents; totals did not change.
+Every imported test row reconciled exactly to its original extracted source cells.
+No confidential values are included here.
+
+Fictional tests cover all layouts, explicit merge inheritance, transaction rollback,
+idempotency, shared reports across models, independent test dates, missing and
+ambiguous information, reminder calendar math, public/default/production gates,
+401/403 role checks, an administrator outside the allowlist, nonlocal requests,
+and no-store responses. Run `python -m unittest discover -s tests -q` with
+`PYTHON_DOTENV_DISABLED=1 SFI_DATABASE_URI=sqlite://`.
+
+Actual imported data was checked through Linux Chromium and Windows Edge using
+password sign-in and normal localhost entry points. Checks include selection,
+filters, test details, reminder expansion, mobile overflow, light/dark themes,
+logout clearing, and zero external requests from the confidential page. No real
+record screenshots were taken. Production and default-off static outputs exclude
+internal dashboards/controllers; changed-file/artifact scans find no private values.
+
+## Interpretation questions for Jennifer
+
+1. Which source product descriptions correspond to formal model IDs, and do any
+   descriptions represent multiple models or variations?
+2. Which material/component tests apply to each product model? Confirm the review
+   candidates and the unassociated rows before they are treated as coverage.
+3. Confirm date conventions/centuries for two-digit years and the source row whose
+   test and expiration dates coincide. Should date status use a specific SFI timezone?
+4. Confirm laboratory identities, program enrollment status, required test sets,
+   and results; these cannot be established merely by a report being on file.
+5. Confirm staff authorization policy and reminder wording before any later
+   production rollout or notification delivery work.
+
+## Review branches
+
+Local frontend and backend implementation branches are both named
+`phase2/manufacturer-records-20261202`. The original local
+`demo/board-review-20261125` branches were rebased onto their current origin/main;
+frontend required one homepage conflict resolution preserving the merged refresh.
+PR #44 remains open (currently not draft), #50 remains open draft, neither has a
+submitted review. Remote branches were not pushed or changed. No merge or deploy
+was performed. Existing unrelated backend main edits were preserved.
+
+GitHub status at handoff: frontend #44 is open, not draft, with a conflict against
+main; backend #50 is open draft and mergeable. Neither has a submitted review.
+The frontend conflict has been resolved on the local review branch and integrated
+into this local Phase 2 branch. GitHub still reports the original conflict because
+publishing the rebased branch is intentionally deferred for user review.
+
+## Changed files
+
+Local diff against current origin/main, including the replayed board-review change:
+
+```text
+api/sfi_manufacturers.py
+docs/sfi-board-review.md
+docs/sfi-phase2-manufacturers.md
+manufacturer_import.py
+model/sfi_manufacturer.py
+requirements.txt
+scripts/import_manufacturer_records.py
+scripts/manufacturer_local.py
+scripts/migrate_manufacturer_records.py
+scripts/phase1_local.py
+scripts/prepare_board_review.py
+scripts/prepare_manufacturer_local.py
+sfi_search_terms.json
+tests/test_board_review.py
+tests/test_manufacturer_records.py
+tests/test_phase1_catalog.py
+```
