@@ -436,3 +436,6 @@ customer databases, seeds privileged accounts or modifies real credentials.
 
 See the paired Frontend's `docs/teacher-deployment-preferences-verification.md`
 for evidence and the customer demonstration guide. No deployment is performed.
+
+Phase 2B private staged Word upload, review, transaction and history:
+[Administrative document imports](docs/sfi-phase2b-document-imports.md).

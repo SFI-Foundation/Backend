@@ -32,6 +32,27 @@ def create_app(database, configuration):
         def foreign_keys(connection, _):
             connection.execute('PRAGMA foreign_keys=ON')
     app.register_blueprint(manufacturer_api)
+    if configuration.get('imports_enabled') is True:
+        import tempfile
+        from flask import Request, current_app
+        from api.sfi_imports import imports_api
+        from manufacturer_documents import MAX_UPLOAD
+        directory=private_path(configuration['import_directory'],directory=True)
+        if not database.startswith('sqlite://'):
+            raise ValueError('Local document reviews require the private SQLite sandbox')
+        if database!='sqlite://' and directory.parent!=Path(database.removeprefix('sqlite:///')).resolve().parent:
+            raise ValueError('Upload storage must be beside the private database, outside public files')
+        class PrivateUploadRequest(Request):
+            def _get_file_stream(self,*args,**kwargs):
+                return tempfile.TemporaryFile(mode='w+b',dir=current_app.config['SFI_IMPORT_DIRECTORY'])
+        app.request_class=PrivateUploadRequest
+        app.config.update(SFI_DOCUMENT_IMPORTS=True,SFI_IMPORT_DIRECTORY=str(directory),MAX_CONTENT_LENGTH=MAX_UPLOAD+256*1024,
+            SFI_WORD_CONVERTER=configuration.get('word_converter','wvWare'),SFI_WORD_CONVERTER_CONFIG=configuration.get('word_converter_config'),
+            MAX_FORM_MEMORY_SIZE=128*1024,SFI_WORD_CONVERTER_LIBRARY_PATH=configuration.get('word_converter_library_path'))
+        app.register_blueprint(imports_api)
+        with app.app_context():
+            db.engine.hide_parameters=True
+
     # Same password/JWT authentication handler used by the application.
     from api.user import UserAPI
     from flask_restful import Api

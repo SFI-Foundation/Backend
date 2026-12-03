@@ -22,3 +22,7 @@ boto3
 # Offline legacy manufacturer document parsing
 beautifulsoup4
 lxml
+
+# Bounded local Word container/XML validation
+olefile>=0.47,<1
+defusedxml>=0.7,<1
