@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Explicit localhost-only private preview. Never imported by production main.py."""
+import argparse
+import json
+import os
+from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+os.environ.setdefault('PYTHON_DOTENV_DISABLED','1')
+os.environ.setdefault('SFI_DATABASE_URI','sqlite://')
+from scripts.phase1_local import create_app as catalog_app
+from __init__ import db
+from api.sfi_manufacturers import manufacturer_api
+from model.user import User
+from manufacturer_import import private_path
+
+
+def create_app(database, configuration):
+    if os.environ.get('IS_PRODUCTION','false').lower() != 'false':
+        raise ValueError('Private manufacturer preview is forbidden in production')
+    app=catalog_app(database)
+    if configuration.get('enabled') is not True:
+        raise ValueError('Explicit private local enablement required')
+    app.config.update(SFI_PRIVATE_MANUFACTURERS=True,SFI_RUNTIME='local-development',IS_PRODUCTION=False,
+        SECRET_KEY=configuration['secret_key'],JWT_TOKEN_NAME='sfi-private-local-token',
+        SFI_MANUFACTURER_STAFF_UIDS=configuration['staff_uids'],
+        SFI_MANUFACTURER_TIMEZONE=configuration.get('timezone','America/Los_Angeles'),SQLALCHEMY_ECHO=False)
+    app.login_manager.user_loader(lambda uid: db.session.get(User,int(uid)))
+    from sqlalchemy import event
+    with app.app_context():
+        @event.listens_for(db.engine, 'connect')
+        def foreign_keys(connection, _):
+            connection.execute('PRAGMA foreign_keys=ON')
+    app.register_blueprint(manufacturer_api)
+    # Same password/JWT authentication handler used by the application.
+    from api.user import UserAPI
+    from flask_restful import Api
+    Api(app).add_resource(UserAPI._Security,'/api/authenticate')
+    from flask import request
+    @app.before_request
+    def loopback():
+        if request.remote_addr not in ('127.0.0.1','::1') or request.host.split(':')[0] not in ('localhost','127.0.0.1'):
+            return {'error':'Not found'},404
+    return app
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--database',required=True,type=Path)
+    p.add_argument('--configuration',required=True,type=Path)
+    p.add_argument('--port',type=int,default=8605)
+    p.add_argument('--reload',action='store_true')
+    a=p.parse_args()
+    os.umask(0o077)
+    database=private_path(a.database);config=private_path(a.configuration)
+    if not database.is_file():
+        p.error('Prepare a private database first')
+    create_app('sqlite:///'+str(database),json.loads(config.read_text())).run(
+        host='127.0.0.1',port=a.port,use_reloader=a.reload,reloader_type='stat',debug=False,use_debugger=False)
