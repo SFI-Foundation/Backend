@@ -81,6 +81,7 @@ class ImportTests(unittest.TestCase):
     def test_dates_and_reminders(self):
         self.assertEqual([v['date'] for v in reminder_dates(date(2027,3,31))],['2027-01-31','2027-03-17','2027-03-31'])
         self.assertEqual(reminder_dates(date(2027,4,30))[0]['date'],'2027-02-28')
+        self.assertEqual(reminder_dates(date(2028,4,30))[0]['date'],'2028-02-29')
         self.assertEqual(status(date(2027,1,1),date(2027,1,2)),'Elapsed')
         self.assertEqual(status(date(2027,1,1),date(2027,1,1)),'Expires today')
         self.assertEqual(status(None),'Unknown date')
@@ -114,6 +115,19 @@ class AccessTests(unittest.TestCase):
         self.app.config['IS_PRODUCTION']=True;self.assertEqual(self.client.get(path).status_code,404)
         self.app.config['IS_PRODUCTION']=False;self.app.config['SFI_PRIVATE_MANUFACTURERS']=False
         self.assertEqual(self.client.get(path).status_code,404)
+    def test_actual_current_date_and_empty_state_ignore_simulation_parameters(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        before=datetime.now(ZoneInfo('America/Los_Angeles')).date().isoformat()
+        self.login('staff')
+        response=self.client.get('/api/sfi/private/manufacturers?as_of=1900-01-01&today=1900-01-01&demo=true')
+        after=datetime.now(ZoneInfo('America/Los_Angeles')).date().isoformat()
+        self.assertEqual(response.status_code,200);self.assertIn(response.json['as_of'],{before,after})
+        self.assertEqual(response.json['manufacturers'],[]);self.assertEqual(response.json['products'],[]);self.assertEqual(response.json['tests'],[])
+        self.assertEqual(response.json['overview']['models'],0);self.assertEqual(response.json['overview']['reports'],0)
+        for path in ['/api/sfi/private/manufacturers/send','/api/sfi/private/manufacturers/reminders/send']:
+            self.assertEqual(self.client.post(path).status_code,404)
+
     def test_public_default_app_has_no_private_routes(self):
         app=public_app('sqlite://')
         self.assertEqual(app.test_client().get('/api/sfi/private/manufacturers').status_code,404)

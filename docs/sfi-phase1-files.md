@@ -33,11 +33,8 @@ No private document, binary cache, database, credential file or archive was adde
 
 * `.gitignore`
 * `_sass/sfi/pages/_specs.scss`
-* `assets/js/sfi/manufacturer-demo.js`
 * `assets/js/sfi/spec-search.js`
 * `docs/sfi-phase1.md`
-* `navigation/sfi-manufacturer-demo.md`
 * `navigation/sfi-specs.md`
 * `package.json`
-* `scripts/test-sfi-manufacturer-demo.mjs`
 * `scripts/test-sfi-spec-search.mjs`

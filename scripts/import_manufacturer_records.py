@@ -21,7 +21,7 @@ def run(args):
     report = private_path(args.report)
     engine = private_engine('sqlite:///' + str(database))
     upgrade(engine)
-    files = sorted(folder.glob('*.doc'))
+    files = sorted([*folder.glob('*.doc'), *folder.glob('*.docx')])
     if not files:
         raise ValueError('No legacy Word documents found')
     # Convert all inputs before writing. A failure rolls back the entire batch.

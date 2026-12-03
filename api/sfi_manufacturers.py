@@ -91,6 +91,16 @@ def dashboard():
             report_products.setdefault(test_by_id[link.test_id].report_id,set()).add(link.product_id)
     sources={x.id:x for x in db.session.scalars(select(SourceDocument))}
     rows=db.session.scalars(select(SourceRow)).all()
+    if current_app.config.get('SFI_DOCUMENT_IMPORTS') is True:
+        from model.sfi_import import ImportTestSource,ImportStage
+        from types import SimpleNamespace
+        seen={(r.document_id,r.table_index,r.row_index,r.test_id) for r in rows}
+        for link in db.session.scalars(select(ImportTestSource)):
+            key=(link.source_id,link.table_index,link.row_index,link.test_id)
+            if key not in seen:
+                rows.append(SimpleNamespace(document_id=link.source_id,table_index=link.table_index,row_index=link.row_index,test_id=link.test_id,
+                    review=['Staff-reviewed import; original extraction and corrections retained in import history']))
+                seen.add(key)
     test_payload=[]
     for test in tests:
         report=reports[test.report_id]
@@ -130,4 +140,4 @@ def dashboard():
 @manufacturer_api.get('')
 @staff_only
 def records():
-    return dashboard()
+    return {**dashboard(), "capabilities":{"document_imports":current_app.config.get("SFI_DOCUMENT_IMPORTS") is True}}

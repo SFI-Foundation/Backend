@@ -17,3 +17,10 @@ class BoardReviewSandboxTests(unittest.TestCase):
         self.assertEqual(client.put('/api/sfi/profile', json={}).status_code, 401)
         self.assertEqual(client.get('/local-demo/').status_code, 404)
         self.assertEqual(client.get('/api/sfi/manufacturer-demo').status_code, 404)
+
+    def test_retired_account_selector_cannot_be_enabled_and_factory_never_seeds_users(self):
+        with self.assertRaises(TypeError):create_app('sqlite://',demo_accounts=True)
+        app=create_app('sqlite://');client=app.test_client()
+        for method in ['GET','POST']:
+            self.assertEqual(client.open('/local-demo/?enabled=true',method=method).status_code,404)
+        self.assertFalse(any('demo' in str(route) for route in app.url_map.iter_rules()))

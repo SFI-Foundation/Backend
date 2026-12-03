@@ -41,10 +41,6 @@ def isolated_run():
             'SFI_PROFILE_TEST_ROOT': str(target),
             'SFI_SPECS_PATH': str(target / 'sfi_specs.json'),
         }
-        if '--demo' in sys.argv:
-            port = int(os.environ.get('SFI_DEMO_PORT') or '8865')
-            assert 1024 <= port <= 65535
-            environment['SFI_DEMO_PORT'] = str(port)
         # Opt-in engine verification accepts only an explicitly disposable localhost schema.
         qa_uri = os.environ.get('SFI_QA_MYSQL_URI')
         if qa_uri:
@@ -56,8 +52,7 @@ def isolated_run():
             environment['SFI_QA_MYSQL_URI'] = qa_uri
         return subprocess.run(
             [sys.executable, str(target / 'testing/test_sfi_profile.py'), '--isolated']
-            + (['--bridge'] if '--bridge' in sys.argv else [])
-            + (['--demo'] if '--demo' in sys.argv else []),
+            + (['--bridge'] if '--bridge' in sys.argv else []),
             cwd=target, env=environment,
         ).returncode
 
@@ -638,21 +633,7 @@ def wsgi_bridge():
 
 
 if __name__ == '__main__':
-    if '--demo' in sys.argv:
-        from scripts.migrate_sfi_catalog import upgrade
-        from catalog_admin import create_spec
-        with app.app_context():
-            upgrade(db.engine)
-            for index in range(23):
-                create_spec({'spec_number': '99.' + str(index + 1),
-                             'product_name': 'Synthetic demonstration equipment ' + str(index + 1),
-                             'category': 'Demonstration'})
-        # All data is in this runner's disposable copy. Create synthetic accounts
-        # through the ordinary UI; no built-in passwords or privileged accounts.
-        port = int(os.environ.get('SFI_DEMO_PORT') or '8865')
-        print(f'Disposable demo API: http://localhost:{port}. Register synthetic accounts through the frontend. Data is removed when stopped.', flush=True)
-        app.run(host='127.0.0.1', port=port, debug=False, use_reloader=False)
-    elif '--bridge' in sys.argv:
+    if '--bridge' in sys.argv:
         wsgi_bridge()
     else:
         unittest.main(argv=[sys.argv[0]], verbosity=2)

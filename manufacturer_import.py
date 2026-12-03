@@ -47,14 +47,9 @@ def private_engine(database):
 
 
 def extract_document(path, converter='wvWare', config=None):
-    command = [str(converter), '-1']
-    if config:
-        command += ['-x', str(config)]
-    command.append(str(Path(path).resolve()))
-    process = subprocess.run(command, capture_output=True, timeout=60, cwd=Path(path).resolve().parent)
-    if process.returncode or b'<table' not in process.stdout.lower():
-        raise ValueError('Local Word conversion failed or no supported tables found')
-    return parse_html(process.stdout)
+    # Both CLI and staged upload use the same bounded decoder and extraction shape.
+    from manufacturer_documents import extract_word
+    return extract_word(path, Path(path).name, Path(path).resolve().parent, converter, config)
 
 
 def parse_html(html):
@@ -109,7 +104,7 @@ def resolve_merged_rows(rows):
 
 
 def source_identity(filename):
-    match = re.fullmatch(r'(.+?)\s+SFI\s+(\d+\.\d+[A-Z]?)\s+Test Reports on File\.doc', filename, re.I)
+    match = re.fullmatch(r'(.+?)\s+SFI\s+(\d+\.\d+[A-Z]?(?:/[1-9][0-9]{0,2})?)\s+Test Reports on File\.docx?', filename, re.I)
     if not match:
         raise ValueError('Filename must identify manufacturer and specification; review source naming locally')
     return match[1].strip(), match[2].upper()
@@ -138,7 +133,7 @@ def get_or_add(session, cls, keys, **values):
 
 
 def test_type(text):
-    first = text.splitlines()[0]
+    first = text.splitlines()[0] if text.splitlines() else ""
     if re.search(r'\btest\b|thermal|flammability|heat|shrink', first, re.I):
         return first.rstrip(':')
     if re.match(r'TPP\s*=', first, re.I):

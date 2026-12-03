@@ -25,23 +25,23 @@ Remote SFI main was verified before reconciliation. The existing frontend origin
 | Isolated full-app authentication/profile tests | 13 passed |
 | Frontend profile, gear, search, reminder and public artifact tests | 38 passed, zero skips |
 | Rendered authentication / gear integrations with real Flask and disposable SQLite | 7 / 1 passed; WSGI pipe transport where sandbox sockets are unavailable |
-| Production Jekyll build, scoped Sass, API configuration and demo gate checks | Passed |
-| Actual production build with development demo overlay | Rejected as expected |
+| Production Jekyll build, scoped Sass, API configuration and publication gate checks | Passed |
+| Actual production build with private development overlay | Rejected as expected |
 | Ruff check and format on 15 catalog/security/CLI/regression files | Passed |
 | Changed Python/JavaScript/Ruby syntax and Git whitespace | Passed |
 | Chromium against real localhost servers, without mocked application requests | 13 groups passed |
 
-Initial socket/theme/browser sandbox restrictions were resolved through execution approvals. An initial browser run reached the optional demo before that server finished building; it was rerun after readiness. Broad lint diagnostics were corrected and backend regressions rerun. Initial failures are not counted as passes. Jekyll retains inherited duplicate-route/post-link and Sass warnings; SQLAlchemy emits legacy deprecation warnings.
+Initial socket/theme/browser sandbox restrictions were resolved through execution approvals. Broad lint diagnostics were corrected and backend regressions rerun. Initial failures are not counted as passes. Jekyll retains inherited duplicate-route/post-link and Sass warnings; SQLAlchemy emits legacy deprecation warnings.
 
 The real-source importer parsed 220 observations into 108 identities with no conflicting source fields. On a separate copied disposable database, migration and dry-run succeeded; two applies returned zero inserts, zero updates, 108 unchanged. Strict dry-run returned 1 as expected for unresolved source/document conditions. This is a safety assertion, not an accepted import failure. Post-maintenance repeat import also leaves 108 unchanged. MySQL regressions cover additive migration, Unicode, rollback, archive/restore relationships and concurrent canonical creation.
 
 ## Browser evidence and manual review
 
-The production-like frontend runs at `http://localhost:4000/sfi-specs/`, with the final backend at `http://localhost:8605/api/sfi/health`. An explicit development preview is available at `http://localhost:4100/sfi-manufacturer-demo/`; the same route on port 4000 returns 404.
+Current review uses `http://localhost:4500/sfi-specs/` and the authenticated `http://localhost:4500/sfi-manufacturer-records/`, with backend `http://localhost:8605/api/sfi/health`. See [administrative operation](sfi-phase2b-document-imports.md).
 
-Chromium used 1440×1000 and 390×844. Verified: keyboard/Enter search for 16.1, independent 20.1/1 and 20.1/2 searches, product keywords, every category, all 111 canonical identities across six pages without duplicates, previous-page navigation, official verified PDF opening (200 with PDF bytes), restricted unverified links, wrapped labels/cards, public navigation and no car diagram, classifier controls, ML accuracy card or manufacturer navigation. CORS, anonymous/member/admin authorization, password login and logout passed over localhost HTTP. Demo intervals start off, its five records are fictional, and it sends no notification requests. No page exceptions, unexpected console errors or failed requests remained; intentional 401/404 checks and the sandbox favicon 404 are recorded.
+Chromium used 1440×1000 and 390×844. Verified: keyboard/Enter search for 16.1, independent 20.1/1 and 20.1/2 searches, product keywords, every category, all 111 canonical identities across six pages without duplicates, previous-page navigation, official verified PDF opening (200 with PDF bytes), restricted unverified links, wrapped labels/cards, public navigation and no car diagram, classifier controls, ML accuracy card or manufacturer navigation. CORS, anonymous/member/admin authorization, password login and logout passed over localhost HTTP. No page exceptions, unexpected console errors or failed requests remained; intentional 401/404 checks and the sandbox favicon 404 are recorded.
 
-Evidence is Git-ignored under `qa-evidence/final-review-20261111/` in the frontend worktree. Twenty capture entries produce 19 unique PNGs because the initial desktop overview is captured twice. Every PNG was opened and visually inspected. The screenshots cover desktop/mobile overview, controls/navigation, three exact searches, All categories, unavailable PDF cards, blocked demo, a verified PDF action and the opted-in fictional demo. No screenshots, local PDF rendering, private source documents or local QA reports are committed or uploaded.
+Evidence is Git-ignored under `qa-evidence/final-review-20261111/` in the frontend worktree. Twenty capture entries produce 19 unique PNGs because the initial desktop overview is captured twice. Every PNG was opened and visually inspected. The screenshots cover desktop/mobile overview, controls/navigation, three exact searches, All categories, unavailable PDF cards and a verified PDF action. No screenshots, local PDF rendering, private source documents or local QA reports are committed or uploaded.
 
 Original and copied review catalog row hashes remain unchanged for `sfi_specs`, `sfi_spec_chunks` and `sfi_catalog_entries`. The reviewed snapshot has 111 canonical results: 63 verified current, 16 rejected, 29 needing review, 3 not checked. These preserved evidence states are not a fresh revalidation of every public PDF.
 
@@ -58,6 +58,6 @@ Historical exposure still requires credential-owner review of `GAMIFY_API_KEY`, 
 - Credential owners must assess historical exposure and revoke/rotate any active credentials. Removal from current source is not evidence of rotation.
 - Production requires coordinated review, configuration and HTTPS/cookie/CORS validation, database backups, writer coordination, migration planning and SFI approval.
 
-After approval, back up the target database and establish a tested recovery point; apply the additive metadata migration and reviewed import against explicit target configuration, then validate backend API compatibility before enabling the corresponding frontend. Revalidate document evidence near release and keep demos/research off. MySQL DDL is not transactional; do not treat rollback as a SQL transaction around DDL.
+After approval, back up the target database and establish a tested recovery point; apply the additive metadata migration and reviewed import against explicit target configuration, then validate backend API compatibility before enabling the corresponding frontend. Revalidate document evidence near release and keep internal research off. MySQL DDL is not transactional; do not treat rollback as a SQL transaction around DDL.
 
 Rollback should use ordinary revert commits and the previous reviewed frontend/backend pair. Retain the additive metadata table and legacy rows; never drop user data automatically. Restore a verified database backup only under an owner-approved recovery plan if data recovery is required. Preserve security fixes in any rollback. This draft review grants no merge or deployment approval.

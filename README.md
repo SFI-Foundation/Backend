@@ -1,8 +1,15 @@
-# SFI Foundation Prototype Backend
+# SFI Foundation Backend
 
-This repository contains the Flask API backend for the Greppers SFI Foundation capstone prototype. It supports the SFI frontend with specification search, machine-learning classification, chatbot responses, authentication, and user gear tracking.
+This repository contains the SFI Foundation Flask API for specification search,
+authentication, account preferences, gear tracking and private manufacturer
+administration. Authorized staff can upload Word documents, review extracted
+records and conflicts, and confirm transactional imports with persistent history.
+The application never substitutes demonstration records or creates sample users.
+Reminder delivery remains disabled until SFI confirms its notification policy.
 
-The prototype is meant to show how SFI Foundation's public standards and PDF resources could become easier to search, update, and personalize. It is not a production replacement for the official SFI Foundation website.
+Private administrative routes require explicitly enabled local development,
+server-side staff authorization and restricted storage. This branch is not a
+production deployment.
 
 ## Backend Role
 
@@ -429,10 +436,9 @@ through the environment only for a fresh localhost schema prefixed
 its synthetic rows. Supply generated credentials privately, never in a report.
 Three separate catalog MySQL tests require their own `sfi_phase1_qa` fixture.
 
-For the customer, `python testing/test_sfi_profile.py --demo` starts a disposable
-Flask API on port 8865 with synthetic catalog entries (override with `SFI_DEMO_PORT`); register synthetic users
-through the normal UI. Stop it after the demonstration. It never opens local
-customer databases, seeds privileged accounts or modifies real credentials.
+Interactive synthetic-data servers and role selectors are retired. Synthetic
+accounts and documents are used exclusively by isolated automated tests. Use the
+managed private administrative preview for reviewing actual manufacturer records.
 
-See the paired Frontend's `docs/teacher-deployment-preferences-verification.md`
-for evidence and the customer demonstration guide. No deployment is performed.
+Phase 2B private staged Word upload, review, transaction and history:
+[Administrative document imports](docs/sfi-phase2b-document-imports.md).

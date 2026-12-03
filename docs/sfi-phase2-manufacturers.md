@@ -1,5 +1,7 @@
 # Confidential manufacturer records: local Phase 2
 
+For current administration and test-isolation policy, use [Phase 2B operation](sfi-phase2b-document-imports.md). Historical board-only launchers are retired.
+
 This implementation is separate from racer item recertification. It reuses the
 application SQLAlchemy/Flask-Migrate metadata, additive migration convention,
 public specification catalog, password/JWT authentication, profile/settings
@@ -152,7 +154,6 @@ scripts/import_manufacturer_records.py
 scripts/manufacturer_local.py
 scripts/migrate_manufacturer_records.py
 scripts/phase1_local.py
-scripts/prepare_board_review.py
 scripts/prepare_manufacturer_local.py
 sfi_search_terms.json
 tests/test_board_review.py
