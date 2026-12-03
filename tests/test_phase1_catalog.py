@@ -517,6 +517,45 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(item['revision_date'], 'March 1, 2026')
         self.assertEqual(item['import_status'], 'conflict')
 
+    def _verified_16_1(self):
+        self.seed()
+        report = report_fixture()
+        report['entries'][0]['document'] = {
+            'status': 'verified_current',
+            'url': 'https://sfifoundation.com/wp-content/pdfs/specs/Spec_16.1.pdf',
+        }
+        apply_import(db.session, report)
+        return next(x for x in self.client.get('/api/sfi/specs').json if x['spec_number'] == '16.1')
+
+    def test_spec_pdf_proxy_streams_verified_official_pdf(self):
+        item = self._verified_16_1()
+        pdf = b'%PDF-1.4 synthetic'
+        with patch('catalog_links.fetch', return_value=(item['view_spec_url'], pdf)) as fetch:
+            response = self.client.get(f"/api/sfi/specs/{item['id']}/pdf")
+        fetch.assert_called_once_with(item['view_spec_url'])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, 'application/pdf')
+        self.assertEqual(response.data, pdf)
+        self.assertTrue(response.headers['Content-Disposition'].startswith('inline;'))
+        self.assertEqual(response.headers['X-Content-Type-Options'], 'nosniff')
+
+    def test_spec_pdf_proxy_refuses_unverified_and_unknown_specs(self):
+        self.seed()
+        with patch('catalog_links.fetch') as fetch:
+            unverified = self.client.get('/api/sfi/specs/1/pdf')
+            unknown = self.client.get('/api/sfi/specs/9999/pdf')
+        self.assertEqual(unverified.status_code, 404)
+        self.assertEqual(unknown.status_code, 404)
+        fetch.assert_not_called()
+
+    def test_spec_pdf_proxy_reports_upstream_failures(self):
+        item = self._verified_16_1()
+        url = f"/api/sfi/specs/{item['id']}/pdf"
+        with patch('catalog_links.fetch', side_effect=ValueError('Non-official URL rejected')):
+            self.assertEqual(self.client.get(url).status_code, 502)
+        with patch('catalog_links.fetch', return_value=(item['view_spec_url'], b'<html>not a pdf')):
+            self.assertEqual(self.client.get(url).status_code, 502)
+
     def test_current_pdf_only_when_official_verified(self):
         self.seed()
         report = report_fixture()

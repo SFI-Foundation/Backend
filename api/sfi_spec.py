@@ -7,6 +7,7 @@ Endpoints:
     POST   /api/sfi/specs              — create a new spec (admin)
     GET    /api/sfi/specs/search       — keyword search (?q=)
     GET    /api/sfi/specs/<int:id>     — get a single spec by ID
+    GET    /api/sfi/specs/<int:id>/pdf — stream the spec's verified official PDF
     PUT    /api/sfi/specs/<int:id>     — update an existing spec (admin)
     DELETE /api/sfi/specs/<int:id>     — delete a spec (admin)
     GET    /api/sfi/categories         — distinct category list
@@ -14,9 +15,12 @@ Endpoints:
     GET    /api/sfi/stats              — dashboard summary stats
 """
 
+import re
 from functools import wraps
 
-from flask import Blueprint, abort, current_app, jsonify, request
+import requests
+
+from flask import Blueprint, Response, abort, current_app, jsonify, request
 from flask_restful import Api, Resource
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -266,10 +270,44 @@ class SfiSpecAPI:
                 }
             )
 
+    class _SpecPdf(Resource):
+        """Same-origin copy of a spec's official PDF for the in-page PDF.js viewer.
+
+        sfifoundation.com sends no CORS headers, so the browser cannot load the
+        PDF itself. Only a canonical, non-archived spec whose document is
+        verified_current gets a URL from canonical_specs() (official_url()
+        checked), and catalog_links.fetch re-validates host, scheme and every
+        redirect and bounds the size. Requests are keyed by id, never by URL.
+        """
+
+        @catalog_ready
+        def get(self, id):
+            from catalog_links import fetch
+
+            item = next((x for x in canonical_specs() if x['id'] == id), None)
+            if not item or not item.get('view_spec_url'):
+                return {'error': 'No verified current PDF for this specification'}, 404
+            try:
+                _, data = fetch(item['view_spec_url'])
+            except (ValueError, requests.RequestException):
+                return {'error': 'Official PDF could not be retrieved'}, 502
+            if not data.startswith(b'%PDF-'):
+                return {'error': 'Official document is not a PDF'}, 502
+            name = re.sub(r'[^A-Za-z0-9._-]', '_', f"SFI_{item['spec_number']}.pdf")
+            return Response(
+                data,
+                mimetype='application/pdf',
+                headers={
+                    'Content-Disposition': f'inline; filename="{name}"',
+                    'X-Content-Type-Options': 'nosniff',
+                },
+            )
+
     # ── Register all routes ────────────────────────────────
     api.add_resource(_Search, '/specs/search')
     api.add_resource(_ListCreate, '/specs')
     api.add_resource(_DetailUpdateDelete, '/specs/<int:id>')
+    api.add_resource(_SpecPdf, '/specs/<int:id>/pdf')
     api.add_resource(_Archived, '/specs/archived')
     api.add_resource(_Restore, '/specs/<int:id>/restore')
     api.add_resource(_Categories, '/categories')
