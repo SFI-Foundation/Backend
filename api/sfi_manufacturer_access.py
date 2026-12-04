@@ -34,8 +34,13 @@ def access_for(user_id, session=None):
 
 def summary(user):
     row = access_for(user.id)
+    allowed=bool(row and row.status=='approved')
+    if allowed and current_app.config.get('SFI_RECORD_MANAGEMENT') is True:
+        from model.sfi_record_management import RecordState
+        record=db.session.get(RecordState,('manufacturers',str(row.manufacturer_id)))
+        allowed=not(record and record.archived)
     return dict(staff=staff(user), status=row.status if row else 'none',
-                can_view=bool(row and row.status == 'approved'),
+                can_view=allowed,
                 revision=row.revision if row else 0)
 
 

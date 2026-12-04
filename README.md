@@ -445,3 +445,6 @@ Phase 2B private staged Word upload, review, transaction and history:
 
 Phase 2C local manufacturer accounts, approval permissions and organization-scoped portal:
 [Manufacturer account access](docs/sfi-phase2c-manufacturer-access.md).
+
+Phase 2D private administrative editing and append-only audit history:
+[Record management](docs/sfi-phase2d-record-management.md).

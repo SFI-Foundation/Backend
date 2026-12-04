@@ -34,6 +34,11 @@ def catalog_snapshot(session):
         records=session.scalars(select(cls).limit(3001)).all()
         if len(records)>3000:raise ReviewError('The local catalog exceeds the review comparison limit.')
         result[cls.__tablename__]=sorted([json.loads(json_text(row_value(r))) for r in records],key=lambda r:json_text(r))
+    from flask import has_app_context, current_app
+    if has_app_context() and current_app.config.get('SFI_RECORD_MANAGEMENT') is True:
+        from model.sfi_record_management import RecordState
+        states=[json.loads(json_text(row_value(r))) for r in session.scalars(select(RecordState).order_by(RecordState.record_type,RecordState.record_key))]
+        if states:result['sfi_record_states']=states
     return result
 
 
@@ -141,6 +146,13 @@ def candidates(plan,snapshot):
                 elif group=='products':match=old['enrollment_id'] in parent_ids('enrollments',row['enrollment']) and (old['name'].casefold()==row['name'].strip().casefold() or old['description']==row['description'])
                 elif group=='reports':match=old['manufacturer_id'] in parent_ids('manufacturers',row['manufacturer']) and (old['number'] or '').strip().casefold()==row['number'].strip().casefold()
                 else:match=old['report_id'] in parent_ids('reports',row['report']) and (old['description']==row['description'] or bool(row['test_type']) and (old['test_type'] or '').casefold()==row['test_type'].casefold())
+                # A manual rename/correction remains discoverable by its former source
+                # values. Aliases are server-owned; imports cannot silently recreate it.
+                state=next((s for s in snapshot.get('sfi_record_states',[]) if s['record_type']==group and s['record_key']==str(old['id'])),None)
+                if not match and state:
+                    aliases=state['details'].get('aliases',[])
+                    parent_ok=(group=='manufacturers' or group=='enrollments' and old['manufacturer_id'] in parent_ids('manufacturers',row['manufacturer']) or group=='products' and old['enrollment_id'] in parent_ids('enrollments',row['enrollment']) or group=='reports' and old['manufacturer_id'] in parent_ids('manufacturers',row['manufacturer']) or group=='tests' and old['report_id'] in parent_ids('reports',row['report']))
+                    match=parent_ok and any(any(field in row and isinstance(value,str) and value.strip().casefold()==row[field].strip().casefold() for field,value in alias.items()) for alias in aliases)
                 if match:found.append(old)
             output[group][row['key']]=found
     return output,catalog
@@ -167,6 +179,14 @@ def validate_review(plan,snapshot,source_rows,source_duplicate=False):
     shape(plan);issues=[];flags=[];matches,catalog=candidates(plan,snapshot)
     def issue(group,key,message):issues.append(dict(group=group,key=key,message=message))
     groups={g:{r['key']:r for r in plan[g]} for g in GROUPS}
+    states={(s['record_type'],s['record_key']):s for s in snapshot.get('sfi_record_states',[])}
+    def inactive(group,old):
+        if states.get((group,str(old['id'])),{}).get('archived'):return True
+        parent={'enrollments':('manufacturers','manufacturer_id'),'products':('enrollments','enrollment_id'),'reports':('manufacturers','manufacturer_id'),'tests':('reports','report_id')}.get(group)
+        if parent:
+            item=next((r for r in catalog[parent[0]] if r['id']==old[parent[1]]),None)
+            return item is None or inactive(parent[0],item)
+        return False
     if source_duplicate and plan['document_resolution']!='link':issue('document','source','Identical source already exists. Explicitly link to that source; no duplicate source will be created.')
     for group,rows in groups.items():
         signatures=set()
@@ -192,6 +212,11 @@ def validate_review(plan,snapshot,source_rows,source_duplicate=False):
                     flags.append(dict(group=group,key=key,message='Missing, ambiguous, two-digit-year or out-of-order dates/test type remain unconfirmed.'))
                     if not row['accept_unknown']:issue(group,key,'Correct the dates/type, or explicitly retain the unresolved interpretation.')
             if group=='associations':
+                product=groups['products'].get(row['product']);test=groups['tests'].get(row['test'])
+                if product and test:
+                    pk=product['resolution']['target_id'];tk=test['resolution']['target_id']
+                    if pk and tk and states.get(('associations',f'{pk}:{tk}'),{}).get('archived'):
+                        issue(group,key,'This association is archived. Restore it explicitly before using it in an import.')
                 if row['state'] not in ('source_stated','needs_review') or not row['basis'].strip():issue(group,key,'Coverage requires a source basis and a valid state.')
                 if row['state']=='source_stated' and not row['confirmed']:issue(group,key,'Explicitly confirm this product/test coverage, or leave it needing review.')
                 continue
@@ -201,6 +226,7 @@ def validate_review(plan,snapshot,source_rows,source_duplicate=False):
                 old=next((x for x in catalog[group] if x['id']==resolution['target_id']),None)
                 if not old:issue(group,key,'The selected existing record is unavailable.')
                 else:
+                    if inactive(group,old):issue(group,key,'This record or its parent is archived. Restore it in Manufacturer Dashboard before importing changes.')
                     parent_map={'enrollments':('manufacturers','manufacturer','manufacturer_id'),'products':('enrollments','enrollment','enrollment_id'),'reports':('manufacturers','manufacturer','manufacturer_id'),'tests':('reports','report','report_id')}
                     if group in parent_map:
                         parent_group,parent_field,id_field=parent_map[group]
@@ -218,6 +244,8 @@ def validate_review(plan,snapshot,source_rows,source_duplicate=False):
                 # Canonically identical records cannot be recreated even with an explanation.
                 for existing in matches[group][key]:
                     same=(group in ('manufacturers','enrollments') or group=='products' and existing['description']==row['description'] or group=='reports' and (existing['number'] or '').strip().casefold()==row['number'].strip().casefold() or group=='tests' and existing['identity']==digest([row['description'],row['current_raw'],row['expiration_raw']]))
+                    aliases=states.get((group,str(existing['id'])),{}).get('details',{}).get('aliases',[])
+                    same=same or any(any(field in row and isinstance(value,str) and value.strip().casefold()==row[field].strip().casefold() for field,value in a.items()) for a in aliases)
                     if same:issue(group,key,'An identical canonical record exists. Link to it or authorize a correction.');break
     original_flags=sum(bool(r['review']) for r in source_rows)
     if original_flags and not plan['accept_source_flags']:issue('document','source','Acknowledge the retained source/interpretation flags before confirming.')
@@ -260,6 +288,9 @@ def apply_review(session,stage,plan,snapshot,source_rows):
                 current,cs=date_value(row['current_raw']);expires,es=date_value(row['expiration_raw'])
                 values=dict(report_id=mapped['reports'][row['report']].id,test_type=row['test_type'].strip() or None,description=row['description'],current_date_raw=row['current_raw'],expiration_raw=row['expiration_raw'],
                     current_date=current,expiration_date=expires,date_state='source_stated' if cs==es=='source_stated' and not(expires and current and expires<=current) and row['test_type'].strip() else 'needs_review',identity=digest([row['description'],row['current_raw'],row['expiration_raw']]))
+                from flask import has_app_context, current_app
+                if has_app_context() and current_app.config.get('SFI_RECORD_MANAGEMENT') is True:
+                    values['result']='unconfirmed'
             if old:
                 for field in ('manufacturer_id','enrollment_id','report_id'):
                     if field in values and getattr(old,field)!=values[field]:raise ReviewError('An existing record cannot be linked across a different manufacturer, program or report.')

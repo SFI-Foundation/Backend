@@ -32,6 +32,12 @@ def create_app(database, configuration):
         def foreign_keys(connection, _):
             connection.execute('PRAGMA foreign_keys=ON')
     app.register_blueprint(manufacturer_api)
+    if configuration.get('record_management_enabled') is True:
+        if configuration.get('accounts_enabled') is not True or configuration.get('imports_enabled') is not True:
+            raise ValueError('Record management requires the existing private account and import configuration')
+        from api.sfi_record_management import management_api
+        app.config['SFI_RECORD_MANAGEMENT'] = True
+        app.register_blueprint(management_api)
     if configuration.get('imports_enabled') is True:
         import tempfile
         from flask import Request, current_app
