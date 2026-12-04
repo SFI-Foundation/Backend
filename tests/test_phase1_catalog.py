@@ -564,6 +564,20 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(unknown.status_code, 404)
         fetch.assert_not_called()
 
+    def test_pdf_approval_is_current_minimal_no_store_and_revocation_safe(self):
+        item=self._verified_16_1();url=f"/api/sfi/specs/{item['id']}/pdf/approval"
+        response=self.client.get(url);self.assertEqual(response.status_code,200)
+        first=response.json;self.assertEqual(set(first),{'id','revision','download_allowed','print_allowed'})
+        self.assertEqual(len(first['revision']),64);self.assertEqual(response.headers['Cache-Control'],'no-store')
+        row=db.session.get(SfiCatalogEntry,'16.1');payload=json.loads(row.payload)
+        payload['document']['download_allowed']=False;payload['document']['print_allowed']=False
+        row.payload=json.dumps(payload);db.session.commit()
+        next=self.client.get(url).json;self.assertNotEqual(next['revision'],first['revision'])
+        self.assertFalse(next['download_allowed']);self.assertFalse(next['print_allowed'])
+        payload['document']['status']='rejected';row.payload=json.dumps(payload);db.session.commit()
+        self.assertEqual(self.client.get(url).status_code,404)
+        self.assertEqual(self.client.get('/api/sfi/specs/999999/pdf/approval').status_code,404)
+
     def test_spec_pdf_proxy_binds_bytes_to_current_approval(self):
         import hashlib
         item = self._verified_16_1()

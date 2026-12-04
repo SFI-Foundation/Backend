@@ -8,6 +8,8 @@ from model.sfi_settings import SfiSettings
 
 sfi_settings_api = Blueprint('sfi_settings_api', __name__, url_prefix='/api/sfi/settings')
 ENUMS = {
+    'racingTheme': ('sfi-classic','formula-1','nascar','indycar','wec','imsa','wrc','formula-e','nhra','gt-racing','formula-drift','motogp','off-road-baja'),
+    'appearance': ('light','dark','system'),
     'theme': ('light', 'dark', 'system'),
     'accent': ('red', 'blue', 'green', 'purple', 'orange', 'teal', 'monochrome'),
     'language': ('en', 'es', 'fr', 'de', 'zh-CN', 'ja'),

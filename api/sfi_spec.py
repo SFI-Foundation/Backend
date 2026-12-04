@@ -317,11 +317,28 @@ class SfiSpecAPI:
                 },
             )
 
+    class _SpecPdfApproval(Resource):
+        """Small no-store publication check for an already-open document reader."""
+        @catalog_ready
+        def get(self, id):
+            item = next((x for x in canonical_specs() if x['id'] == id), None)
+            if not item or not item.get('view_spec_url'):
+                return {'error': 'No verified current PDF for this specification'}, 404
+            from model.sfi_spec import SfiCatalogEntry
+            metadata = db.session.get(SfiCatalogEntry, item['spec_number'])
+            document = json.loads(metadata.payload).get('document', {}) if metadata else {}
+            evidence = {'canonical_id': item['canonical_id'], 'revision_date': item.get('revision_date'), 'document': document}
+            revision = hashlib.sha256(json.dumps(evidence, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+            return {'id': id, 'revision': revision,
+                    'download_allowed': document.get('download_allowed') is not False,
+                    'print_allowed': document.get('print_allowed') is not False}
+
     # ── Register all routes ────────────────────────────────
     api.add_resource(_Search, '/specs/search')
     api.add_resource(_ListCreate, '/specs')
     api.add_resource(_DetailUpdateDelete, '/specs/<int:id>')
     api.add_resource(_SpecPdf, '/specs/<int:id>/pdf')
+    api.add_resource(_SpecPdfApproval, '/specs/<int:id>/pdf/approval')
     api.add_resource(_Archived, '/specs/archived')
     api.add_resource(_Restore, '/specs/<int:id>/restore')
     api.add_resource(_Categories, '/categories')

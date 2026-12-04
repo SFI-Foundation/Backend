@@ -105,6 +105,24 @@ app.config.update(TESTING=True, SECRET_KEY=secrets.token_hex(32))
 
 
 class ProfileTests(unittest.TestCase):
+    def test_racing_themes_modes_strict_values_and_account_persistence(self):
+        self.login()
+        ids=('sfi-classic','formula-1','nascar','indycar','wec','imsa','wrc','formula-e','nhra','gt-racing','formula-drift','motogp','off-road-baja')
+        revision=0
+        for theme in ids:
+            for mode in ('light','dark','system'):
+                response=self.client.patch('/api/sfi/settings',json={'version':1,'revision':revision,'preferences':{'racingTheme':theme,'appearance':mode}})
+                self.assertEqual(response.status_code,200);revision+=1
+                self.assertEqual(response.json['preferences']['racingTheme'],theme)
+                self.assertEqual(response.json['preferences']['appearance'],mode)
+        for value in ('unknown',False,1,[],{'role':'Admin'}):
+            self.assertEqual(self.client.patch('/api/sfi/settings',json={'version':1,'revision':revision,'preferences':{'racingTheme':value}}).status_code,400)
+        self.assertEqual(self.client.patch('/api/sfi/settings',json={'version':1,'revision':revision-1,'preferences':{'appearance':'light'}}).status_code,409)
+        second=app.test_client();self.login(second)
+        self.assertEqual(second.get('/api/sfi/settings').json['preferences']['racingTheme'],'off-road-baja')
+        db.session.remove();db.engine.dispose()
+        self.assertEqual(self.client.get('/api/sfi/settings').json['preferences']['appearance'],'system')
+
     def test_account_settings_cross_device_database_and_isolation(self):
         from model.sfi_settings import SfiSettings
         self.login()
