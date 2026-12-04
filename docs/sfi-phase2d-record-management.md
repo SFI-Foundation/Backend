@@ -177,3 +177,24 @@ the frontend's `scripts/test-sfi-record-management-browser.cjs`; it refuses othe
 API targets. Never run mutation verification against the review database.
 
 Final results and changed-file inventory: [Phase 2D verification](sfi-phase2d-verification.md). No push, PR, merge or deployment is authorized before localhost review.
+
+
+## Exact uncommitted-import maintenance
+
+The ordinary discard API keeps its redacted history entry. A separately authorized
+accidental-upload cleanup can use `scripts/remove_uncommitted_import.py` offline;
+there is no HTTP maintenance endpoint. It defaults to verification only and needs
+`--apply` to remove a stage. Required arguments are `--database`, `--imports`,
+`--stage-id`, `--filename`, `--created-at`, `--sha256`, `--revision` and `--reason`.
+All private paths must be outside Git.
+
+The command takes a SQLite write lock and requires an exact metadata/revision and
+original-file fingerprint match. It rejects committed/partially confirmed records,
+confirmation events, unexpected provenance, unsafe/shared storage, source links or
+any audit/other foreign-key reference. Before removal it creates a restricted DB
+backup, preserves the original Word bytes and writes a private receipt. Only the
+selected stage and its own review events are deleted in one transaction; every
+other table and every other stage/event must remain unchanged. The staging spool
+is removed only after commit. Canonical sources, associations and append-only
+record audit history are never reversed by this utility. Seven disposable tests
+cover matching, refusal paths, preservation and rollback after a forced failure.
