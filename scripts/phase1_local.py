@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from __init__ import add_cors_headers, db, validate_cors_origin
 from api.authorize import auth_required
+from api.auth_utils import is_admin
 from api.sfi_spec import sfi_spec_api
 from api.sfi_profile import sfi_profile_api
 from api.sfi_settings import sfi_settings_api
@@ -61,7 +62,7 @@ def create_app(database):
             uid=g.current_user.uid,
             name=g.current_user.name,
             role=g.current_user.role,
-            isAdmin=g.current_user.role == 'Admin',
+            isAdmin=is_admin(g.current_user),
         )
 
     app.add_url_rule('/api/sfi/me', view_func=me)
