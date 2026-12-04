@@ -175,7 +175,8 @@ def search_accounts():
             statement = statement.where(or_(*[field.ilike(term, escape='\\') for field in (
                 ManufacturerAccess.company_name, ManufacturerAccess.business_email, User._name, User._uid)]))
         total = session.scalar(select(func.count()).select_from(statement.subquery()))
-        return {'total': total, 'offset': offset, 'limit': 25, 'items': [staff_item(row, session)
+        unfiltered_total = session.scalar(select(func.count()).select_from(ManufacturerAccess))
+        return {'total': total, 'unfiltered_total': unfiltered_total, 'offset': offset, 'limit': 25, 'items': [staff_item(row, session)
             for row in session.scalars(statement.order_by(ManufacturerAccess.updated_at.desc(), ManufacturerAccess.id).offset(offset).limit(25))]}
 
 

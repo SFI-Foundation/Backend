@@ -74,7 +74,7 @@ parameters or document content.
 | --- | --- |
 | GET `/manufacturer-access` | Current user's claim/status and verified permission summary; never directory entries, internal notes or another account |
 | POST `/manufacturer-access` | Current user only; company_name, business_email, position, verification, revision; pending update or resubmission; unknown identity/role/status fields rejected |
-| POST `/manufacturer-accounts/search` | Staff only; query/status/offset search, 25 rows/page |
+| POST `/manufacturer-accounts/search` | Staff only; query/status/offset search, 25 rows/page; filtered `total` and `unfiltered_total` request counts |
 | GET `/manufacturer-accounts/organizations` | Staff only; existing organization IDs/names for explicit association |
 | GET `/manufacturer-accounts/{id}` | Staff only; account claim, status, assignment and complete decision history |
 | POST `/manufacturer-accounts/{id}/decision` | Staff only; revision, action, manufacturer_id, reason; approve/reject pending or revoke approved; stale revisions fail |

@@ -184,9 +184,12 @@ class AccessTests(unittest.TestCase):
         self.assertEqual(self.decision(staff_row,client=self.client('reviewer')).status_code,200)
 
     def test_search_filters_empty_results_and_no_directory_in_own_status(self):
+        self.assertEqual(self.listing()['unfiltered_total'],0)
         c=self.client('alice');self.submit(c)
-        for state,total in [('pending',1),('approved',0),('rejected',0),('revoked',0)]:self.assertEqual(self.listing(state)['total'],total)
-        self.assertEqual(self.staff.post(BASE+'/manufacturer-accounts/search',json={'query':'absent'},headers=HEAD).json['total'],0)
+        for state,total in [('pending',1),('approved',0),('rejected',0),('revoked',0)]:
+            result=self.listing(state);self.assertEqual(result['total'],total);self.assertEqual(result['unfiltered_total'],1)
+        empty=self.staff.post(BASE+'/manufacturer-accounts/search',json={'query':'absent'},headers=HEAD).json
+        self.assertEqual(empty['total'],0);self.assertEqual(empty['unfiltered_total'],1)
         self.assertNotIn('Synthetic Alpha',json.dumps(c.get(BASE+'/manufacturer-access').json))
 
     def test_readonly_portal_and_staff_imports_reject_manufacturer_users(self):

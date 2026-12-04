@@ -6,6 +6,46 @@ and frontend `97a6713b954a5b3a57142969f1ce4da0f964bd02`. No push, PR, merge,
 production deployment, live external association or notification was performed.
 See [implementation and permission matrix](sfi-phase2c-manufacturer-access.md).
 
+## Manufacturer Accounts correction — 2026-12-03
+
+The real authenticated staff session returned successful access, organization and
+account-search responses with no JavaScript exceptions. The completed status text
+was being restored to “Checking access…” by localization because its translation
+attribute still held the initial loading key. Status updates now keep that key and
+text synchronized. Explicit loading, authorized, unauthorized and connection-error
+states include bounded requests, retry recovery and stale-search protection.
+
+Staff search additionally returns `unfiltered_total`, behind the existing staff
+authorization. This distinguishes an empty database (“No manufacturer access
+requests yet”) from empty filtered results (“No accounts match your filters”).
+Empty views hide the review panel and disable unavailable pagination. English and
+Spanish labels and existing theme variables are retained. No migration is needed.
+
+Verification for this correction:
+
+- Complete frontend Node suite: 184 passed; production exclusion checks passed
+  against a fresh production build.
+- Backend access suite: 17 SQLite cases passed; the optional MySQL migration case
+  was skipped because no disposable MySQL URI was configured for this rerun.
+  Database migrations and authorization rules are unchanged by this correction.
+- Isolated browser workflow: approval, rejection, revocation, search/status filters,
+  multiple users per manufacturer, organization isolation, localization, dark theme,
+  keyboard/mobile behavior and logout clearing passed with no page exceptions.
+- Actual Windows Edge on 4500/8605: normal staff sign-in, successful private API
+  responses, stable empty state after session refresh/translation, English/Spanish,
+  responsive layout, disabled pagination and hidden review panel passed. Separate
+  browser-only simulated delays, 401/403 and connection failures verified state
+  transitions and retry recovery without live account mutations.
+- All 27 existing table fingerprints, original source database/documents and pending
+  upload hashes match the preservation baseline. SQLite integrity and foreign keys
+  pass. The running database still has zero access requests and access events.
+- Changed source and build artifacts passed the private-data/credential audit.
+  No screenshots, credentials, databases or real record values were committed.
+
+The actual Phase 2C worktrees remain served on 4500/8605. Review at
+<http://localhost:4500/sfi-manufacturer-accounts/>. This correction is committed
+locally only; no publication or live approval was performed.
+
 ## Results
 
 | Verification | Final result |
