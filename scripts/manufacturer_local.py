@@ -57,6 +57,30 @@ def create_app(database, configuration):
     from api.user import UserAPI
     from flask_restful import Api
     Api(app).add_resource(UserAPI._Security,'/api/authenticate')
+    if configuration.get('accounts_enabled') is True:
+        from api.sfi_manufacturer_access import access_api
+        from api.sfi_manufacturer_portal import portal_api
+        app.config['SFI_MANUFACTURER_ACCOUNTS'] = True
+        app.register_blueprint(access_api)
+        app.register_blueprint(portal_api)
+        from api.group import group_api
+        from api.user_gear import user_gear_api
+        app.register_blueprint(group_api)
+        app.register_blueprint(user_gear_api)
+        # Reuse normal registration without exposing the legacy user directory/CRUD.
+        from flask_restful import Resource
+        class Registration(Resource):
+            def post(self):
+                from flask import request
+                body = request.get_json(silent=True)
+                if (not isinstance(body, dict) or set(body) - {'name', 'uid', 'password', 'email'}
+                    or not isinstance(body.get('password'), str) or len(body['password']) < 8):
+                    return {'message': 'Provide name, user ID and a password of at least 8 characters.'}, 400
+                result = UserAPI._CRUD().post()
+                if isinstance(result, tuple) and result[1] >= 500:
+                    return {'message': 'Registration could not be completed.'}, 400
+                return result
+        Api(app).add_resource(Registration, '/api/user')
     from flask import request
     @app.before_request
     def loopback():

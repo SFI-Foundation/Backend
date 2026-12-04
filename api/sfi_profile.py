@@ -31,7 +31,7 @@ def profile_data():
     user = g.current_user
     profile = db.session.get(SfiProfile, user.id)
     preferences = db.session.get(SfiOnboarding, user.id)
-    return {
+    result = {
         'name': user.name,
         'uid': user.uid,
         'role': user.role,
@@ -40,6 +40,10 @@ def profile_data():
         'interests': profile.read() if profile else empty_interests(),
         'preferences': preferences.read() if preferences else empty_preferences(),
     }
+    if current_app.config.get('SFI_MANUFACTURER_ACCOUNTS') is True:
+        from api.sfi_manufacturer_access import summary
+        result['manufacturer_access'] = summary(user)
+    return result
 
 
 @sfi_profile_api.after_request

@@ -442,3 +442,6 @@ managed private administrative preview for reviewing actual manufacturer records
 
 Phase 2B private staged Word upload, review, transaction and history:
 [Administrative document imports](docs/sfi-phase2b-document-imports.md).
+
+Phase 2C local manufacturer accounts, approval permissions and organization-scoped portal:
+[Manufacturer account access](docs/sfi-phase2c-manufacturer-access.md).
