@@ -108,6 +108,34 @@ class AdminCredentialsTests(unittest.TestCase):
     def login(self, password=PASSWORD, uid=UID):
         return self.client.post('/api/authenticate', json={'uid': uid, 'password': password})
 
+    def test_retirement_rejects_password_and_preexisting_cookie_bearer_and_session(self):
+        retired = self.admin()
+        self.assertEqual(self.login().status_code, 200)
+        token = self.client.get_cookie('test-auth').value
+        self.app.config['DISABLED_LOGIN_UIDS'] = [UID]
+        self.assertEqual(self.login().status_code, 401)
+        self.assertEqual(self.client.get('/api/sfi/profile').status_code, 401)
+        bearer = self.app.test_client()
+        self.assertEqual(bearer.get('/api/sfi/profile', headers={'Authorization': 'Bearer ' + token}).status_code, 401)
+        session = self.app.test_client()
+        with session.session_transaction() as state:
+            state['_user_id'] = str(retired.id)
+            state['_fresh'] = True
+        self.assertEqual(session.get('/api/sfi/profile').status_code, 401)
+        self.assertEqual(User.query.count(), 1)
+        self.assertTrue(retired.is_password(PASSWORD))
+        self.assertEqual(retired.sfi_groups.count(), 1)
+
+    def test_retirement_does_not_change_another_account_or_session(self):
+        self.admin()
+        other = User(name='Other user', uid='other-user', password=OLD_PASSWORD)
+        db.session.add(other)
+        db.session.commit()
+        self.assertEqual(self.login(password=OLD_PASSWORD, uid=other.uid).status_code, 200)
+        self.app.config['DISABLED_LOGIN_UIDS'] = [UID]
+        self.assertEqual(self.client.get('/api/sfi/profile').status_code, 200)
+        self.assertFalse(other.is_admin())
+
     def test_missing_account_requires_explicit_bootstrap(self):
         self.assertEqual(self.login().status_code, 401)
         with self.assertRaises(RecoveryError):

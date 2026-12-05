@@ -21,10 +21,18 @@ def create_app(database, configuration):
     app=catalog_app(database)
     if configuration.get('enabled') is not True:
         raise ValueError('Explicit private local enablement required')
+    disabled = configuration.get('disabled_login_uids', [])
+    if not isinstance(disabled, list) or any(not isinstance(uid, str) or not uid for uid in disabled):
+        raise ValueError('Disabled login identities must be an explicit list of UIDs')
+    if set(disabled).intersection(configuration['staff_uids']):
+        raise ValueError('Disabled identities cannot be authorized staff')
     app.config.update(SFI_PRIVATE_MANUFACTURERS=True,SFI_RUNTIME='local-development',IS_PRODUCTION=False,
         SECRET_KEY=configuration['secret_key'],JWT_TOKEN_NAME='sfi-private-local-token',
+        DISABLED_LOGIN_UIDS=tuple(disabled),
         SFI_MANUFACTURER_STAFF_UIDS=configuration['staff_uids'],
         SFI_MANUFACTURER_TIMEZONE=configuration.get('timezone','America/Los_Angeles'),SQLALCHEMY_ECHO=False)
+    if configuration.get('administrator_uid'):
+        app.config['ADMIN_UID'] = configuration['administrator_uid']
     app.login_manager.user_loader(lambda uid: db.session.get(User,int(uid)))
     from sqlalchemy import event
     with app.app_context():

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Prepare a NEW private localhost sandbox and password-protected staff account.
+"""Prepare a NEW private localhost sandbox using an existing administrator.
 
-Credentials and the database are written only outside Git, with 0600 permissions.
+The database and configuration stay outside Git, with 0600 permissions.
 Does not enable synthetic role-switch login or change any existing database.
 """
 import argparse
@@ -13,17 +13,15 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault('PYTHON_DOTENV_DISABLED','1')
 os.environ.setdefault('SFI_DATABASE_URI','sqlite://')
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
 from scripts.phase1_local import prepare
 from scripts.migrate_sfi_catalog import upgrade as catalog_upgrade
 from manufacturer_import import private_engine, private_path
 from model.sfi_manufacturer import upgrade
 from __init__ import db
-from model.user import User
+from scripts.local_administrator import copy_administrator
 
 
-def prepare_private(folder):
+def prepare_private(folder, administrator_database, administrator_uid):
     os.umask(0o077)
     folder=private_path(folder,directory=True)
     database=folder/'manufacturer-preview.db'
@@ -38,18 +36,23 @@ def prepare_private(folder):
     # Existing user/profile/settings/group metadata, no main.py startup seeds.
     db.metadata.create_all(engine)
     upgrade(engine)
-    password=secrets.token_urlsafe(32)
-    with Session(engine) as session, session.begin():
-        session.add(User(name='Local SFI Staff',uid='sfi-local-staff',password=password,role='Admin'))
-    configuration.write_text(json.dumps({'enabled':True,'secret_key':secrets.token_urlsafe(48),'staff_uids':['sfi-local-staff']},indent=2)+'\n')
-    credentials.write_text(json.dumps({'uid':'sfi-local-staff','password':password},indent=2)+'\n')
-    for path in (database,configuration,credentials):
+    engine.dispose()
+    copy_administrator(administrator_database, database, administrator_uid)
+    configuration.write_text(json.dumps({'enabled':True,'secret_key':secrets.token_urlsafe(48),
+        'administrator_uid':administrator_uid,'staff_uids':[administrator_uid],
+        'disabled_login_uids':[]},indent=2)+'\n')
+    for path in (database,configuration):
         private_path(path)
-    print('Private local sandbox prepared. Credentials saved privately beside database.')
+    print('Private local sandbox prepared using the existing administrator identity.')
 
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--directory',required=True,type=Path)
+    p.add_argument('--administrator-database',required=True,type=Path)
+    p.add_argument('--administrator-uid',required=True)
     a=p.parse_args()
-    prepare_private(a.directory)
+    try:
+        prepare_private(a.directory, a.administrator_database, a.administrator_uid)
+    except Exception:
+        p.exit(1, 'Preparation failed; inspect private paths and administrator permissions.\n')

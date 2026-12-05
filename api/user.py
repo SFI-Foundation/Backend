@@ -398,7 +398,7 @@ class UserAPI:
     
                 user = User.query.filter_by(_uid=uid).first()
                 
-                if user is None or not user.is_password(password):
+                if user is None or not user.is_active or not user.is_password(password):
                     
                     return {'message': f"Invalid user id or password"}, 401
                             
