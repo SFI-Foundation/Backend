@@ -1,5 +1,44 @@
 # Phase 2D racing preferences and reader publication checks
 
+## Latest team-theme preference refinement
+
+The current selector supports SFI Classic plus the 40 requested team palettes,
+using 41 namespaced IDs defined by `ENUMS['racingTheme']`. The version-1 account
+settings API, strict value validation and optimistic concurrency remain intact.
+All 12 obsolete series identifiers remain accepted as aliases; generic
+`theme`/`accent` compatibility is retained. Responses normalize obsolete team
+IDs on read without updating the stored row or its revision. New saves persist
+canonical requested choices. No schema migration or bulk preference rewrite is
+performed. No manufacturer, source, permission or audit data is changed.
+
+The isolated profile/settings suite passed 24 tests, including 123 canonical
+team/appearance save combinations, every legacy-series alias, invalid types,
+revision conflicts, persistence and a direct no-write-on-read check. The full
+backend discovery passed 165 non-MySQL cases; all five MySQL cases passed on
+new disposable schemas. Configuration discovery passed 17 cases and delegates
+the profile runner to its separate invocation.
+
+The 111 / 63 / 48 specification/PDF baseline and every approved byte/approval
+action were reverified. Reader actions, printing, revocation and publication
+policy are unchanged. All 30 business tables and source files remain preserved;
+valid presentation preference saves are retained. Live Import History remains
+empty and reminder delivery remains disabled.
+
+Files changed for this refinement:
+
+- `api/sfi_settings.py`
+- `testing/test_sfi_profile.py`
+- `docs/sfi-phase2d-racing-reader-api.md`
+
+The frontend's existing racing-reader report now begins with the current 41
+team palettes, compact selector/profile, disclosure replacements, original
+transparent-logo reuse, browser/regression evidence and complete frontend file
+list. Earlier reader-approval investigation details below remain historical.
+No push, PR, merge or deployment is included.
+
+## Earlier reader extension (historical)
+
+
 This local extension keeps `phase2/administrative-record-management` and the
 existing private-development gates, authorization and database. It adds no
 schema migration, approval, import, account or manufacturer fixture to the live

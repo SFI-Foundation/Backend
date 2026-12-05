@@ -8,7 +8,7 @@ from model.sfi_settings import SfiSettings
 
 sfi_settings_api = Blueprint('sfi_settings_api', __name__, url_prefix='/api/sfi/settings')
 ENUMS = {
-    'racingTheme': ('sfi-classic','formula-1','nascar','indycar','wec','imsa','wrc','formula-e','nhra','gt-racing','formula-drift','motogp','off-road-baja'),
+    'racingTheme': ('sfi-classic', 'f1-ferrari', 'f1-mercedes', 'f1-mclaren', 'f1-red-bull', 'f1-aston-martin', 'f1-williams', 'f1-alpine', 'f1-haas', 'f1-audi', 'f1-cadillac', 'f1-racing-bulls', 'indycar-penske', 'indycar-ganassi', 'indycar-andretti', 'indycar-arrow-mclaren', 'indycar-rll', 'fe-porsche', 'fe-jaguar', 'fe-nissan', 'fe-mahindra', 'fe-ds-penske', 'nascar-hendrick', 'nascar-gibbs', 'nascar-penske', 'nascar-trackhouse', 'nascar-23xi', 'endurance-ferrari', 'endurance-toyota', 'endurance-porsche', 'endurance-bmw', 'endurance-cadillac', 'endurance-corvette', 'wrc-toyota', 'wrc-hyundai', 'wrc-msport', 'motogp-ducati', 'motogp-aprilia', 'motogp-ktm', 'motogp-yamaha', 'motogp-honda'),
     'appearance': ('light','dark','system'),
     'theme': ('light', 'dark', 'system'),
     'accent': ('red', 'blue', 'green', 'purple', 'orange', 'teal', 'monochrome'),
@@ -26,9 +26,18 @@ BOOLEANS = {
 }
 
 
+RACING_ALIASES = {'formula-1': 'f1-ferrari', 'nascar': 'nascar-penske', 'indycar': 'indycar-andretti', 'wec': 'endurance-cadillac', 'imsa': 'endurance-porsche', 'wrc': 'wrc-hyundai', 'formula-e': 'fe-jaguar', 'nhra': 'nascar-gibbs', 'gt-racing': 'f1-aston-martin', 'formula-drift': 'motogp-aprilia', 'motogp': 'motogp-ducati', 'off-road-baja': 'motogp-ktm'}
+
+def migrate_preferences(values):
+    result = dict(values)
+    if result.get('racingTheme') in RACING_ALIASES:
+        result['racingTheme'] = RACING_ALIASES[result['racingTheme']]
+    return result
+
+
 def valid_preferences(values):
     return isinstance(values, dict) and not (set(values) - (set(ENUMS) | BOOLEANS)) and all(
-        (type(value) is type(ENUMS[key][0]) and value in ENUMS[key]) if key in ENUMS
+        (type(value) is type(ENUMS[key][0]) and (value in ENUMS[key] or key == 'racingTheme' and value in RACING_ALIASES)) if key in ENUMS
         else type(value) is bool for key, value in values.items())
 
 
@@ -59,7 +68,8 @@ def settings():
         row = db.session.get(SfiSettings, g.current_user.id)
         if request.method == 'GET':
             return jsonify(version=1, revision=row.revision if row else 0,
-                           preferences=row.preferences if row else {})
+                           preferences=migrate_preferences(row.preferences) if row else {})
+        body['preferences'] = migrate_preferences(body['preferences'])
         revision = row.revision if row else 0
         if body['revision'] != revision:
             return jsonify(message='Preferences changed on another device. Reload before saving.'), 409
@@ -75,7 +85,7 @@ def settings():
         db.session.commit()
         db.session.expire_all()
         row = db.session.get(SfiSettings, g.current_user.id)
-        return jsonify(version=1, revision=row.revision, preferences=row.preferences)
+        return jsonify(version=1, revision=row.revision, preferences=migrate_preferences(row.preferences))
     except IntegrityError:
         db.session.rollback()
         return jsonify(message='Preferences changed on another device. Reload before saving.'), 409
