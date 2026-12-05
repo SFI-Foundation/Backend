@@ -128,6 +128,7 @@ def dashboard():
             'elapsed':sum('Elapsed' in values for values in states.values())},
         manufacturers=[{'id':m.id,'name':m.name} for m in manufacturers],
         products=[dict(id=p.id,name=p.name,description=p.description,identity_status=p.identity_status,
+            enrollment_id=p.enrollment_id,
             manufacturer_id=enrollments[p.enrollment_id].manufacturer_id,specification=enrollments[p.enrollment_id].specification,
             enrollment_status=enrollments[p.enrollment_id].status,
             classifications=[c.source_value for c in db.session.scalars(select(Classification).filter_by(product_id=p.id))],
@@ -140,4 +141,10 @@ def dashboard():
 @manufacturer_api.get('')
 @staff_only
 def records():
-    return {**dashboard(), "capabilities":{"document_imports":current_app.config.get("SFI_DOCUMENT_IMPORTS") is True}}
+    result={**dashboard(), "capabilities":{"document_imports":current_app.config.get("SFI_DOCUMENT_IMPORTS") is True,
+        "record_management":current_app.config.get('SFI_RECORD_MANAGEMENT') is True}}
+    if current_app.config.get('SFI_RECORD_MANAGEMENT') is True:
+        from model.sfi_record_management import RecordState
+        result['record_states']=[dict(record_type=s.record_type,record_key=s.record_key,revision=s.revision,
+            archived=s.archived,details=s.details) for s in db.session.scalars(select(RecordState))]
+    return result

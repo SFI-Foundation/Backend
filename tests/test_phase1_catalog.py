@@ -1,6 +1,7 @@
 """Synthetic Phase 1 tests; private documents are not test fixtures."""
 
 import io
+import json
 import tempfile
 import unittest
 import zipfile
@@ -562,6 +563,45 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(unverified.status_code, 404)
         self.assertEqual(unknown.status_code, 404)
         fetch.assert_not_called()
+
+    def test_pdf_approval_is_current_minimal_no_store_and_revocation_safe(self):
+        item=self._verified_16_1();url=f"/api/sfi/specs/{item['id']}/pdf/approval"
+        response=self.client.get(url);self.assertEqual(response.status_code,200)
+        first=response.json;self.assertEqual(set(first),{'id','revision','download_allowed','print_allowed'})
+        self.assertEqual(len(first['revision']),64);self.assertEqual(response.headers['Cache-Control'],'no-store')
+        row=db.session.get(SfiCatalogEntry,'16.1');payload=json.loads(row.payload)
+        payload['document']['download_allowed']=False;payload['document']['print_allowed']=False
+        row.payload=json.dumps(payload);db.session.commit()
+        next=self.client.get(url).json;self.assertNotEqual(next['revision'],first['revision'])
+        self.assertFalse(next['download_allowed']);self.assertFalse(next['print_allowed'])
+        payload['document']['status']='rejected';row.payload=json.dumps(payload);db.session.commit()
+        self.assertEqual(self.client.get(url).status_code,404)
+        self.assertEqual(self.client.get('/api/sfi/specs/999999/pdf/approval').status_code,404)
+
+    def test_spec_pdf_proxy_binds_bytes_to_current_approval(self):
+        import hashlib
+        item = self._verified_16_1()
+        pdf = b'%PDF-1.4 synthetic approved bytes'
+        row = db.session.get(SfiCatalogEntry, '16.1')
+        payload = json.loads(row.payload)
+        payload['document']['sha256'] = hashlib.sha256(pdf).hexdigest()
+        row.payload = json.dumps(payload); db.session.commit()
+        with patch('catalog_links.fetch', return_value=(item['view_spec_url'], pdf)):
+            self.assertEqual(self.client.get(f"/api/sfi/specs/{item['id']}/pdf").status_code, 200)
+        with patch('catalog_links.fetch', return_value=(item['view_spec_url'], b'%PDF-1.4 synthetic changed revision')):
+            self.assertEqual(self.client.get(f"/api/sfi/specs/{item['id']}/pdf").status_code, 502)
+
+    def test_spec_pdf_proxy_observes_revocation_during_download(self):
+        item = self._verified_16_1()
+        def revoked(url):
+            row = db.session.get(SfiCatalogEntry, '16.1')
+            payload = json.loads(row.payload); payload['document']['status'] = 'rejected'
+            row.payload = json.dumps(payload); db.session.commit()
+            return url, b'%PDF-1.4 synthetic revoked bytes'
+        with patch('catalog_links.fetch', side_effect=revoked):
+            response = self.client.get(f"/api/sfi/specs/{item['id']}/pdf")
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(response.data.startswith(b'%PDF-'))
 
     def test_spec_pdf_proxy_reports_upstream_failures(self):
         item = self._verified_16_1()

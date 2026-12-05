@@ -8,6 +8,8 @@ from model.sfi_settings import SfiSettings
 
 sfi_settings_api = Blueprint('sfi_settings_api', __name__, url_prefix='/api/sfi/settings')
 ENUMS = {
+    'racingTheme': ('sfi-classic', 'nascar', 'indycar', 'imsa', 'nhra', 'ihra', 'arca', 'rally-racing', 'dirt-track-racing', 'kart-racing', 'powerboat-racing', 'tractor-pulling'),
+    'appearance': ('light','dark','system'),
     'theme': ('light', 'dark', 'system'),
     'accent': ('red', 'blue', 'green', 'purple', 'orange', 'teal', 'monochrome'),
     'language': ('en', 'es', 'fr', 'de', 'zh-CN', 'ja'),
@@ -24,9 +26,24 @@ BOOLEANS = {
 }
 
 
+RACING_ALIASES = {'f1-ferrari': 'indycar', 'f1-mercedes': 'indycar', 'f1-mclaren': 'indycar', 'f1-red-bull': 'indycar', 'f1-aston-martin': 'indycar', 'f1-williams': 'indycar', 'f1-alpine': 'indycar', 'f1-haas': 'indycar', 'f1-audi': 'indycar', 'f1-cadillac': 'indycar', 'f1-racing-bulls': 'indycar', 'indycar-penske': 'indycar', 'indycar-ganassi': 'indycar', 'indycar-andretti': 'indycar', 'indycar-arrow-mclaren': 'indycar', 'indycar-rll': 'indycar', 'fe-porsche': 'indycar', 'fe-jaguar': 'indycar', 'fe-nissan': 'indycar', 'fe-mahindra': 'indycar', 'fe-ds-penske': 'indycar', 'nascar-hendrick': 'nascar', 'nascar-gibbs': 'nascar', 'nascar-penske': 'nascar', 'nascar-trackhouse': 'nascar', 'nascar-23xi': 'nascar', 'endurance-ferrari': 'imsa', 'endurance-toyota': 'imsa', 'endurance-porsche': 'imsa', 'endurance-bmw': 'imsa', 'endurance-cadillac': 'imsa', 'endurance-corvette': 'imsa', 'wrc-toyota': 'rally-racing', 'wrc-hyundai': 'rally-racing', 'wrc-msport': 'rally-racing', 'motogp-ducati': 'sfi-classic', 'motogp-aprilia': 'sfi-classic', 'motogp-ktm': 'sfi-classic', 'motogp-yamaha': 'sfi-classic', 'motogp-honda': 'sfi-classic', 'formula-1': 'indycar', 'wec': 'imsa', 'wrc': 'rally-racing', 'formula-e': 'indycar', 'gt-racing': 'imsa', 'formula-drift': 'rally-racing', 'motogp': 'sfi-classic', 'off-road-baja': 'rally-racing', 'red': 'nhra', 'blue': 'sfi-classic', 'green': 'tractor-pulling', 'purple': 'dirt-track-racing', 'orange': 'ihra', 'teal': 'powerboat-racing', 'monochrome': 'sfi-classic'}
+
+LEGACY_ACCENTS = {'red': 'nhra', 'blue': 'sfi-classic', 'green': 'tractor-pulling', 'purple': 'dirt-track-racing', 'orange': 'ihra', 'teal': 'powerboat-racing', 'monochrome': 'sfi-classic'}
+
+def migrate_preferences(values):
+    result = dict(values)
+    if result.get('racingTheme') in RACING_ALIASES:
+        result['racingTheme'] = RACING_ALIASES[result['racingTheme']]
+    if 'racingTheme' not in result and result.get('accent') in LEGACY_ACCENTS:
+        result['racingTheme'] = LEGACY_ACCENTS[result['accent']]
+    if 'appearance' not in result and result.get('theme') in ENUMS['appearance']:
+        result['appearance'] = result['theme']
+    return result
+
+
 def valid_preferences(values):
     return isinstance(values, dict) and not (set(values) - (set(ENUMS) | BOOLEANS)) and all(
-        (type(value) is type(ENUMS[key][0]) and value in ENUMS[key]) if key in ENUMS
+        (type(value) is type(ENUMS[key][0]) and (value in ENUMS[key] or key == 'racingTheme' and value in RACING_ALIASES)) if key in ENUMS
         else type(value) is bool for key, value in values.items())
 
 
@@ -57,7 +74,8 @@ def settings():
         row = db.session.get(SfiSettings, g.current_user.id)
         if request.method == 'GET':
             return jsonify(version=1, revision=row.revision if row else 0,
-                           preferences=row.preferences if row else {})
+                           preferences=migrate_preferences(row.preferences) if row else {})
+        body['preferences'] = migrate_preferences(body['preferences'])
         revision = row.revision if row else 0
         if body['revision'] != revision:
             return jsonify(message='Preferences changed on another device. Reload before saving.'), 409
@@ -73,7 +91,7 @@ def settings():
         db.session.commit()
         db.session.expire_all()
         row = db.session.get(SfiSettings, g.current_user.id)
-        return jsonify(version=1, revision=row.revision, preferences=row.preferences)
+        return jsonify(version=1, revision=row.revision, preferences=migrate_preferences(row.preferences))
     except IntegrityError:
         db.session.rollback()
         return jsonify(message='Preferences changed on another device. Reload before saving.'), 409

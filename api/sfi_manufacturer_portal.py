@@ -39,6 +39,11 @@ def approved(fn):
         association = access_for(g.current_user.id)
         if not association or association.status != 'approved':
             return {'message': 'Approved manufacturer access is required.', 'code': 'access_required'}, 403
+        if current_app.config.get('SFI_RECORD_MANAGEMENT') is True:
+            from model.sfi_record_management import RecordState
+            record=db.session.get(RecordState,('manufacturers',str(association.manufacturer_id)))
+            if record and record.archived:
+                return {'message':'This organization is archived. Contact SFI.','code':'access_required'},403
         g.manufacturer_id = association.manufacturer_id
         return fn(*args, **kwargs)
     return authorized
@@ -56,6 +61,14 @@ def projection(query=''):
     product_ids = [p.id for p in products]
     reports = db.session.scalars(select(TestReport).where(TestReport.manufacturer_id == mid).order_by(TestReport.id)).all()
     tests = db.session.scalars(select(TestEvidence).join(TestReport).where(TestReport.manufacturer_id == mid).order_by(TestEvidence.id)).all()
+    enabled=current_app.config.get('SFI_RECORD_MANAGEMENT') is True
+    if enabled:
+        from record_management import active_predicate
+        programs=db.session.scalars(select(Enrollment).where(Enrollment.manufacturer_id==mid,active_predicate('enrollments',Enrollment.id)).order_by(Enrollment.id)).all()
+        product_query=product_query.where(active_predicate('products',ProductModel.id),active_predicate('enrollments',Enrollment.id))
+        products=db.session.scalars(product_query.order_by(ProductModel.id)).all();product_ids=[p.id for p in products]
+        reports=db.session.scalars(select(TestReport).where(TestReport.manufacturer_id==mid,active_predicate('reports',TestReport.id)).order_by(TestReport.id)).all()
+        tests=db.session.scalars(select(TestEvidence).where(TestEvidence.report_id.in_([r.id for r in reports]),active_predicate('tests',TestEvidence.id)).order_by(TestEvidence.id)).all()
     # Both ends must belong to the organization, even if a malformed legacy cross-link exists.
     links = db.session.scalars(select(ProductTest).join(ProductModel, ProductTest.product_id == ProductModel.id)
         .join(Enrollment, ProductModel.enrollment_id == Enrollment.id)
@@ -63,6 +76,11 @@ def projection(query=''):
         .join(TestReport, TestEvidence.report_id == TestReport.id)
         .where(Enrollment.manufacturer_id == mid, TestReport.manufacturer_id == mid,
                ProductTest.state == 'source_stated', ProductTest.product_id.in_(product_ids))).all()
+    if enabled:
+        from model.sfi_record_management import RecordState
+        hidden={s.record_key for s in db.session.scalars(select(RecordState).where(RecordState.record_type=='associations',RecordState.archived.is_(True)))}
+        visible_tests={t.id for t in tests}
+        links=[l for l in links if l.test_id in visible_tests and f'{l.product_id}:{l.test_id}' not in hidden]
     timezone = current_app.config.get('SFI_MANUFACTURER_TIMEZONE', 'America/Los_Angeles')
     today = datetime.now(ZoneInfo(timezone)).date()
     tests_by_id, reports_by_id = {t.id: t for t in tests}, {r.id: r for r in reports}
@@ -71,12 +89,20 @@ def projection(query=''):
     for link in links:
         models_by_report.setdefault(tests_by_id[link.test_id].report_id, set()).add(link.product_id)
     test_data = []
+    date_reviews={}
+    if enabled:
+        from model.sfi_record_management import RecordState
+        date_reviews={s.record_key:bool(s.details.get('dates_reviewed')) for s in db.session.scalars(
+            select(RecordState).where(RecordState.record_type=='tests',RecordState.manufacturer_id==mid))}
     for t in tests:
         report_models = sorted(models_by_report.get(t.report_id, set()))
+        reviewed_dates=t.date_state=='confirmed' or date_reviews.get(str(t.id),False)
         test_data.append(dict(id=t.id, report_id=t.report_id, report_number=reports_by_id[t.report_id].number,
             test_type=t.test_type, current_date=t.current_date.isoformat() if t.current_date else None,
             expiration_date=t.expiration_date.isoformat() if t.expiration_date else None,
             current_date_raw=t.current_date_raw, expiration_raw=t.expiration_raw,
+            current_date_display=(t.current_date.isoformat() if t.current_date else '') if reviewed_dates else t.current_date_raw,
+            expiration_display=(t.expiration_date.isoformat() if t.expiration_date else '') if reviewed_dates else t.expiration_raw,
             status=status(t.expiration_date, today), result=t.result,
             shared=len(report_models) > 1,
             shared_models=[dict(id=i, name=names[i]) for i in report_models]))

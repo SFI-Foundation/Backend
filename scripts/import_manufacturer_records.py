@@ -8,7 +8,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault('PYTHON_DOTENV_DISABLED', '1')
 os.environ.setdefault('SFI_DATABASE_URI', 'sqlite://')
-from sqlalchemy import create_engine, select, func
+from sqlalchemy import create_engine, select, func, inspect
 from sqlalchemy.orm import Session
 from manufacturer_import import private_engine, private_path, extract_document, digest, import_document, reconcile
 from model.sfi_manufacturer import upgrade, TABLES
@@ -20,6 +20,9 @@ def run(args):
     database = private_path(args.database)
     report = private_path(args.report)
     engine = private_engine('sqlite:///' + str(database))
+    if inspect(engine).has_table('sfi_record_states'):
+        engine.dispose()
+        raise ValueError('Managed records must use the authorized staff import-review workflow so changes and history remain atomic.')
     upgrade(engine)
     files = sorted([*folder.glob('*.doc'), *folder.glob('*.docx')])
     if not files:

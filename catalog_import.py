@@ -202,6 +202,10 @@ def inspect_pdf(data, source):
         re.IGNORECASE,
     )
     filename_number = normalize_number(filename.group(1)) if filename else None
+    discontinued = re.search(
+        r'SFI\s+SPECIFICATION\s+' + NUMBER + r'\s+DISCONTINUED\s*:\s*([^\n]+)',
+        first, re.IGNORECASE,
+    )
     return {
         'source': source,
         'sha256': hashlib.sha256(data).hexdigest(),
@@ -209,9 +213,10 @@ def inspect_pdf(data, source):
         'filename_number': filename_number,
         'effective_date': effective_dates[0] if effective_dates else None,
         'latest_change': max(revision_dates) if revision_dates else None,
-        'status': 'identified'
+        'status': 'discontinued' if discontinued else 'identified'
         if number and (not filename_number or filename_number == number)
         else 'number_mismatch',
+        **({'discontinued_date': (dates(discontinued.group(1)) or [None])[0]} if discontinued else {}),
     }
 
 

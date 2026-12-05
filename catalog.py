@@ -8,7 +8,10 @@ from urllib.parse import urlparse
 
 NUMBER = r'[0-9]{1,3}\.[0-9]{1,3}[A-Z]?(?:/[1-9][0-9]{0,2})?'
 # These age/rating identities explicitly share the base specification document.
-SHARED_DOCUMENTS = {'20.1/1': '20.1', '20.1/2': '20.1'}
+# 6.1W is the adjustable-window section of 6.1, explicitly linked to the same
+# PDF by SFI's current auto/drag/tractor pages and its canonical specification list.
+# This is a reviewed allowlist, never a general rule that strips suffix letters.
+SHARED_DOCUMENTS = {'20.1/1': '20.1', '20.1/2': '20.1', '6.1W': '6.1'}
 
 
 class CatalogNotInitialized(RuntimeError):

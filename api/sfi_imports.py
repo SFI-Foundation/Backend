@@ -289,6 +289,10 @@ def compare(identifier):
                     if row['resolution']['action'] in ('link','correct'):
                         row['resolution'].update(action='unresolved',keep_existing=False)
                         reset.append(dict(group=group,key=row['key']))
+            if current_app.config.get('SFI_RECORD_MANAGEMENT') is True:
+                for row in plan['associations']:
+                    row['confirmed']=False
+                    reset.append(dict(group='associations',key=row['key']))
             stage.review_plan=json_text(plan)
         stage.snapshot=fingerprint(snapshot);stage.comparison=json_text(snapshot);stage.revision+=1
         event(session,stage,'comparisons_refreshed',{'decisions_requiring_review':reset})
@@ -308,6 +312,9 @@ def confirm(identifier):
         if fingerprint(snapshot)!=stage.snapshot:return {'message':'Manufacturer records changed since comparison. Refresh comparisons and explicitly review conflicts before confirming.','stale':True},409
         plan=json.loads(stage.review_plan);rows=json.loads(stage.source_rows)
         result=apply_review(session,stage,plan,snapshot,rows)
+        if current_app.config.get('SFI_RECORD_MANAGEMENT') is True:
+            from record_management import audit_import
+            audit_import(session,stage,plan,snapshot,result,g.current_user.id)
         stage.before_confirmation=json_text(snapshot);stage.result=json_text(result);stage.source_id=result['source_id']
         stage.confirmed_at=now();stage.confirmed_by=g.current_user.id;stage.status='committed';stage.revision+=1
         event(session,stage,'confirmed',dict(result=result))
