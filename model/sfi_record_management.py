@@ -2,6 +2,9 @@
 from sqlalchemy import inspect
 from __init__ import db
 from model.sfi_manufacturer import now
+# Register the import-stage foreign-key target even when this migration is run
+# independently of the document importer or the complete test discovery.
+from model.sfi_import import ImportStage  # noqa: F401
 
 
 class RecordState(db.Model):

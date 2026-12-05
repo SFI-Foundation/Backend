@@ -64,6 +64,32 @@ actual Phase 2D worktrees at frontend 4500 and backend 8605.
 
 ## Complete changed-file list
 
+### Follow-up review, December 4, 2026
+
+The racing preferences and approved-document API were reverified on the same
+Phase 2D branch. All 63 byte/approval actions passed and the canonical 111/63/48
+availability baseline remains unchanged. The 23 isolated profile/settings
+tests passed, including all 13 themes in all three appearance modes.
+
+The administrative state migration now explicitly imports the existing
+`ImportStage` model before resolving its audit foreign key. Previously an
+independent MySQL run depended on another test importing that model first.
+All five MySQL migration/concurrency/rollback checks now pass independently
+on fresh disposable schemas. This registers model metadata only; it performs
+no startup DDL or live data changes.
+
+The complete backend discovery passed its 165 non-MySQL checks; the five
+opt-in MySQL checks passed in the separate disposable-schema run. Configuration
+discovery passed 17 checks with its intentional separate-profile skip.
+All 30 business tables, account permissions, source documents and audit values
+remain unchanged. Live Import History and staging storage remain empty.
+
+Additional files in this follow-up: `model/sfi_record_management.py` and this
+report. The frontend report documents the corresponding mobile-reader fix and
+Chromium/Windows Edge verification. All work remains local.
+
+### Original extension files
+
 - `api/sfi_settings.py`
 - `api/sfi_spec.py`
 - `docs/sfi-phase2d-racing-reader-api.md`
