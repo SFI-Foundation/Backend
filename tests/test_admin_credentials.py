@@ -119,7 +119,12 @@ class AdminCredentialsTests(unittest.TestCase):
 
     def test_bootstrap_login_authorization_and_logout(self):
         self.recover(bootstrap=True, apply=True)
-        response = self.login()
+        # Host clock synchronization can move wall time backwards during login.
+        # Pin issuance so the exact 12-hour lifetime stays deterministic.
+        issued_at = datetime.now(timezone.utc).replace(microsecond=0)
+        with patch('api.user.datetime', wraps=datetime) as clock:
+            clock.now.return_value = issued_at
+            response = self.login()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json['user']['role'], 'Admin')
         self.assertIn('HttpOnly', response.headers['Set-Cookie'])
@@ -127,7 +132,7 @@ class AdminCredentialsTests(unittest.TestCase):
         token = self.client.get_cookie('test-auth').value
         decoded = jwt.decode(token, self.app.config['SECRET_KEY'], algorithms=['HS256'])
         self.assertEqual(decoded['_uid'], UID)
-        self.assertLessEqual(decoded['exp'], (datetime.now(timezone.utc) + timedelta(hours=12)).timestamp())
+        self.assertEqual(decoded['exp'], (issued_at + timedelta(hours=12)).timestamp())
         self.assertEqual(self.client.get('/api/id').status_code, 200)
         self.assertNotIn('password', self.client.get('/api/id').json)
         self.assertTrue(self.client.get('/api/sfi/me').json['isAdmin'])
