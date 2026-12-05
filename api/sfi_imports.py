@@ -64,7 +64,16 @@ def transaction():
         else:connection.begin()
         with Session(bind=connection,join_transaction_mode='control_fully') as session:
             try:
+                from flask import has_app_context
+                reminders=has_app_context() and current_app.config.get('SFI_EXPIRATION_REMINDERS') is True
+                if reminders:
+                    from model.sfi_expiration import ReminderPolicy
+                    session.scalar(select(ReminderPolicy).where(ReminderPolicy.id==1).with_for_update())
+                    session.info['reminder_policy_locked']=True
                 yield session
+                if reminders:
+                    from expiration_tracking import reconcile
+                    reconcile(session, getattr(getattr(g, 'current_user', None), 'id', None))
                 session.commit()
             except Exception:
                 session.rollback();raise

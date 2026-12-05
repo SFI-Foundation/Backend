@@ -88,6 +88,19 @@ def create_app(database, configuration):
                 return result
         Api(app).add_resource(Registration, '/api/user')
     from flask import request
+    if configuration.get('expiration_reminders_enabled') is True:
+        if configuration.get('record_management_enabled') is not True:
+            raise ValueError('Expiration reminders require private record management')
+        from zoneinfo import ZoneInfo
+        ZoneInfo(app.config['SFI_MANUFACTURER_TIMEZONE'])
+        from model.sfi_expiration import TABLES
+        from sqlalchemy import inspect
+        with app.app_context():
+            if any(not inspect(db.engine).has_table(c.__tablename__) for c in TABLES):
+                raise ValueError('Run the explicit expiration-reminder migration before startup')
+        from api.sfi_expiration import expiration_api
+        app.config.update(SFI_EXPIRATION_REMINDERS=True, SFI_LIVE_NOTIFICATION_DELIVERY=False)
+        app.register_blueprint(expiration_api)
     @app.before_request
     def loopback():
         if request.remote_addr not in ('127.0.0.1','::1') or request.host.split(':')[0] not in ('localhost','127.0.0.1'):

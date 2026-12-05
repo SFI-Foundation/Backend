@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 import json
 from functools import wraps
-from flask import Blueprint, current_app, g, request
+from flask import Blueprint, current_app, g, request, has_app_context
 from sqlalchemy import select
 from api.authorize import auth_required
 from api.auth_utils import is_admin
@@ -66,16 +66,39 @@ def two_months(value, delta=-2):
     return value.replace(year=year,month=month,day=min(value.day,calendar.monthrange(year,month)[1]))
 
 
+def reminder_due(expiration, interval):
+    return two_months(expiration,-interval['amount']) if interval['unit']=='months' else expiration-timedelta(days=interval['amount'])
+
+
 def reminder_dates(expiration):
     if not expiration:
         return []
+    if has_app_context() and current_app.config.get('SFI_EXPIRATION_REMINDERS') is True:
+        from model.sfi_expiration import ReminderPolicy
+        policy=db.session.get(ReminderPolicy,1);rows=[];seen=set()
+        for interval in policy.configuration['intervals']:
+            if not interval['enabled']:continue
+            try:due=reminder_due(expiration,interval)
+            except (ValueError,OverflowError):continue
+            if due in seen:continue
+            seen.add(due)
+            rows.append(dict(id=interval['id'],unit=interval['unit'],amount=interval['amount'],date=due.isoformat()))
+        return rows
     return [{'label':label,'date':value.isoformat()} for label,value in (
         ('Two calendar months before',two_months(expiration)),
         ('Two weeks before',expiration-timedelta(days=14)),('Expiration date',expiration))]
 
 
+def manufacturer_timezone():
+    if current_app.config.get('SFI_EXPIRATION_REMINDERS') is True:
+        from model.sfi_expiration import ReminderPolicy
+        policy=db.session.get(ReminderPolicy,1)
+        if policy:return policy.configuration['timezone']
+    return current_app.config.get('SFI_MANUFACTURER_TIMEZONE','America/Los_Angeles')
+
+
 def dashboard():
-    timezone = current_app.config.get('SFI_MANUFACTURER_TIMEZONE', 'America/Los_Angeles')
+    timezone = manufacturer_timezone()
     today = datetime.now(ZoneInfo(timezone)).date()
     manufacturers=db.session.scalars(select(Manufacturer).order_by(Manufacturer.id)).all()
     enrollments={x.id:x for x in db.session.scalars(select(Enrollment))}
