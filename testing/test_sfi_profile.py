@@ -107,22 +107,46 @@ app.config.update(TESTING=True, SECRET_KEY=secrets.token_hex(32))
 class ProfileTests(unittest.TestCase):
     def test_legacy_racing_reads_are_canonical_without_rewriting_saved_data(self):
         from model.sfi_settings import SfiSettings
+        from api.sfi_settings import RACING_ALIASES
         self.login()
-        original={'racingTheme':'formula-e','appearance':'dark','density':'compact'}
-        db.session.add(SfiSettings(user_id=self.user.id,revision=4,preferences=original))
-        db.session.commit()
-        response=self.client.get('/api/sfi/settings')
+        row=SfiSettings(user_id=self.user.id,revision=4,preferences={})
+        db.session.add(row)
+        for old, canonical in RACING_ALIASES.items():
+            original={'racingTheme':old,'appearance':'dark','density':'compact'}
+            row.preferences=original
+            db.session.commit()
+            response=self.client.get('/api/sfi/settings')
+            self.assertEqual(response.status_code,200)
+            self.assertEqual(response.json['preferences'],{**original,'racingTheme':canonical})
+            self.assertEqual(response.json['revision'],4)
+            db.session.expire_all()
+            self.assertEqual(db.session.get(SfiSettings,self.user.id).preferences,original)
+
+    def test_legacy_generic_settings_are_normalized_without_data_loss(self):
+        from model.sfi_settings import SfiSettings
+        from api.sfi_settings import LEGACY_ACCENTS
+        self.login()
+        row=SfiSettings(user_id=self.user.id,revision=2,preferences={})
+        db.session.add(row)
+        for accent, canonical in LEGACY_ACCENTS.items():
+            original={'accent':accent,'theme':'dark','highContrast':True}
+            row.preferences=original
+            db.session.commit()
+            response=self.client.get('/api/sfi/settings')
+            self.assertEqual(response.json['preferences'],{**original,'racingTheme':canonical,'appearance':'dark'})
+            self.assertEqual(response.json['revision'],2)
+            db.session.expire_all()
+            self.assertEqual(db.session.get(SfiSettings,self.user.id).preferences,original)
+        response=self.client.patch('/api/sfi/settings',json={'version':1,'revision':2,'preferences':{'accent':'green','theme':'light'}})
         self.assertEqual(response.status_code,200)
-        self.assertEqual(response.json['preferences'],{**original,'racingTheme':'fe-jaguar'})
-        self.assertEqual(response.json['revision'],4)
-        db.session.expire_all()
-        self.assertEqual(db.session.get(SfiSettings,self.user.id).preferences,original)
+        self.assertEqual(response.json['preferences']['racingTheme'],'tractor-pulling')
+        self.assertEqual(response.json['preferences']['appearance'],'light')
 
     def test_racing_themes_modes_strict_values_and_account_persistence(self):
         self.login()
         from api.sfi_settings import ENUMS, RACING_ALIASES
         ids=ENUMS['racingTheme']
-        self.assertEqual(len(ids),41)
+        self.assertEqual(len(ids),12)
         revision=0
         for theme in ids:
             for mode in ('light','dark','system'):
@@ -134,13 +158,13 @@ class ProfileTests(unittest.TestCase):
             response=self.client.patch('/api/sfi/settings',json={'version':1,'revision':revision,'preferences':{'racingTheme':old}})
             self.assertEqual(response.status_code,200);revision+=1
             self.assertEqual(response.json['preferences']['racingTheme'],canonical)
-        response=self.client.patch('/api/sfi/settings',json={'version':1,'revision':revision,'preferences':{'racingTheme':'motogp-honda'}})
+        response=self.client.patch('/api/sfi/settings',json={'version':1,'revision':revision,'preferences':{'racingTheme':'tractor-pulling'}})
         self.assertEqual(response.status_code,200);revision+=1
         for value in ('unknown',False,1,[],{'role':'Admin'}):
             self.assertEqual(self.client.patch('/api/sfi/settings',json={'version':1,'revision':revision,'preferences':{'racingTheme':value}}).status_code,400)
         self.assertEqual(self.client.patch('/api/sfi/settings',json={'version':1,'revision':revision-1,'preferences':{'appearance':'light'}}).status_code,409)
         second=app.test_client();self.login(second)
-        self.assertEqual(second.get('/api/sfi/settings').json['preferences']['racingTheme'],'motogp-honda')
+        self.assertEqual(second.get('/api/sfi/settings').json['preferences']['racingTheme'],'tractor-pulling')
         db.session.remove();db.engine.dispose()
         self.assertEqual(self.client.get('/api/sfi/settings').json['preferences']['appearance'],'system')
 
@@ -153,7 +177,8 @@ class ProfileTests(unittest.TestCase):
         payload = {'theme': 'dark', 'accent': 'purple', 'language': 'es', 'textSize': 'large', 'resultsPerPage': 10}
         saved = self.client.patch('/api/sfi/settings', json={'version': 1, 'revision': 0, 'preferences': payload})
         self.assertEqual(saved.status_code, 200)
-        self.assertEqual(db.session.get(SfiSettings, self.user.id).preferences, payload)
+        normalized = {**payload, 'racingTheme': 'dirt-track-racing', 'appearance': 'dark'}
+        self.assertEqual(db.session.get(SfiSettings, self.user.id).preferences, normalized)
         second = app.test_client()
         self.login(second)
         self.assertEqual(second.get('/api/sfi/settings').json, saved.json)
@@ -162,7 +187,7 @@ class ProfileTests(unittest.TestCase):
         # Independent connection after engine disposal; database file survives.
         db.session.remove()
         db.engine.dispose()
-        self.assertEqual(self.client.get('/api/sfi/settings').json['preferences'], {**payload, 'accent': 'teal'})
+        self.assertEqual(self.client.get('/api/sfi/settings').json['preferences'], {**normalized, 'accent': 'teal', 'racingTheme': 'powerboat-racing'})
         # A fresh backend process reopens the same explicitly disposable DB.
         code = """import json
 import main
@@ -176,7 +201,7 @@ with app.app_context():
                            SFI_RESTART_USER_ID=str(self.user.id))
         restarted = subprocess.run([sys.executable, '-c', code], cwd=root, env=environment, capture_output=True, text=True, check=True)
         stored = json.loads(restarted.stdout.strip().splitlines()[-1])['stored']
-        self.assertEqual(stored, {**payload, 'accent': 'teal'})
+        self.assertEqual(stored, {**normalized, 'accent': 'teal', 'racingTheme': 'powerboat-racing'})
 
         stale = self.client.patch('/api/sfi/settings', json={'version': 1, 'revision': 1, 'preferences': {'theme': 'light'}})
         self.assertEqual(stale.status_code, 409)

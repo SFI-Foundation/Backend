@@ -8,7 +8,7 @@ from model.sfi_settings import SfiSettings
 
 sfi_settings_api = Blueprint('sfi_settings_api', __name__, url_prefix='/api/sfi/settings')
 ENUMS = {
-    'racingTheme': ('sfi-classic', 'f1-ferrari', 'f1-mercedes', 'f1-mclaren', 'f1-red-bull', 'f1-aston-martin', 'f1-williams', 'f1-alpine', 'f1-haas', 'f1-audi', 'f1-cadillac', 'f1-racing-bulls', 'indycar-penske', 'indycar-ganassi', 'indycar-andretti', 'indycar-arrow-mclaren', 'indycar-rll', 'fe-porsche', 'fe-jaguar', 'fe-nissan', 'fe-mahindra', 'fe-ds-penske', 'nascar-hendrick', 'nascar-gibbs', 'nascar-penske', 'nascar-trackhouse', 'nascar-23xi', 'endurance-ferrari', 'endurance-toyota', 'endurance-porsche', 'endurance-bmw', 'endurance-cadillac', 'endurance-corvette', 'wrc-toyota', 'wrc-hyundai', 'wrc-msport', 'motogp-ducati', 'motogp-aprilia', 'motogp-ktm', 'motogp-yamaha', 'motogp-honda'),
+    'racingTheme': ('sfi-classic', 'nascar', 'indycar', 'imsa', 'nhra', 'ihra', 'arca', 'rally-racing', 'dirt-track-racing', 'kart-racing', 'powerboat-racing', 'tractor-pulling'),
     'appearance': ('light','dark','system'),
     'theme': ('light', 'dark', 'system'),
     'accent': ('red', 'blue', 'green', 'purple', 'orange', 'teal', 'monochrome'),
@@ -26,12 +26,18 @@ BOOLEANS = {
 }
 
 
-RACING_ALIASES = {'formula-1': 'f1-ferrari', 'nascar': 'nascar-penske', 'indycar': 'indycar-andretti', 'wec': 'endurance-cadillac', 'imsa': 'endurance-porsche', 'wrc': 'wrc-hyundai', 'formula-e': 'fe-jaguar', 'nhra': 'nascar-gibbs', 'gt-racing': 'f1-aston-martin', 'formula-drift': 'motogp-aprilia', 'motogp': 'motogp-ducati', 'off-road-baja': 'motogp-ktm'}
+RACING_ALIASES = {'f1-ferrari': 'indycar', 'f1-mercedes': 'indycar', 'f1-mclaren': 'indycar', 'f1-red-bull': 'indycar', 'f1-aston-martin': 'indycar', 'f1-williams': 'indycar', 'f1-alpine': 'indycar', 'f1-haas': 'indycar', 'f1-audi': 'indycar', 'f1-cadillac': 'indycar', 'f1-racing-bulls': 'indycar', 'indycar-penske': 'indycar', 'indycar-ganassi': 'indycar', 'indycar-andretti': 'indycar', 'indycar-arrow-mclaren': 'indycar', 'indycar-rll': 'indycar', 'fe-porsche': 'indycar', 'fe-jaguar': 'indycar', 'fe-nissan': 'indycar', 'fe-mahindra': 'indycar', 'fe-ds-penske': 'indycar', 'nascar-hendrick': 'nascar', 'nascar-gibbs': 'nascar', 'nascar-penske': 'nascar', 'nascar-trackhouse': 'nascar', 'nascar-23xi': 'nascar', 'endurance-ferrari': 'imsa', 'endurance-toyota': 'imsa', 'endurance-porsche': 'imsa', 'endurance-bmw': 'imsa', 'endurance-cadillac': 'imsa', 'endurance-corvette': 'imsa', 'wrc-toyota': 'rally-racing', 'wrc-hyundai': 'rally-racing', 'wrc-msport': 'rally-racing', 'motogp-ducati': 'sfi-classic', 'motogp-aprilia': 'sfi-classic', 'motogp-ktm': 'sfi-classic', 'motogp-yamaha': 'sfi-classic', 'motogp-honda': 'sfi-classic', 'formula-1': 'indycar', 'wec': 'imsa', 'wrc': 'rally-racing', 'formula-e': 'indycar', 'gt-racing': 'imsa', 'formula-drift': 'rally-racing', 'motogp': 'sfi-classic', 'off-road-baja': 'rally-racing', 'red': 'nhra', 'blue': 'sfi-classic', 'green': 'tractor-pulling', 'purple': 'dirt-track-racing', 'orange': 'ihra', 'teal': 'powerboat-racing', 'monochrome': 'sfi-classic'}
+
+LEGACY_ACCENTS = {'red': 'nhra', 'blue': 'sfi-classic', 'green': 'tractor-pulling', 'purple': 'dirt-track-racing', 'orange': 'ihra', 'teal': 'powerboat-racing', 'monochrome': 'sfi-classic'}
 
 def migrate_preferences(values):
     result = dict(values)
     if result.get('racingTheme') in RACING_ALIASES:
         result['racingTheme'] = RACING_ALIASES[result['racingTheme']]
+    if 'racingTheme' not in result and result.get('accent') in LEGACY_ACCENTS:
+        result['racingTheme'] = LEGACY_ACCENTS[result['accent']]
+    if 'appearance' not in result and result.get('theme') in ENUMS['appearance']:
+        result['appearance'] = result['theme']
     return result
 
 

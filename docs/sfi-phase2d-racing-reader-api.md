@@ -1,8 +1,44 @@
 # Phase 2D racing preferences and reader publication checks
 
-## Latest team-theme preference refinement
+## Final twelve-theme compatibility refinement
 
-The current selector supports SFI Classic plus the 40 requested team palettes,
+Supersedes the earlier 41-team contract below. Canonical IDs are
+`sfi-classic`, `nascar`, `indycar`, `imsa`, `nhra`, `ihra`, `arca`,
+`rally-racing`, `dirt-track-racing`, `kart-racing`, `powerboat-racing`,
+`tractor-pulling`. All 40 non-default team IDs, eight noncanonical old-series
+IDs and seven generic values remain accepted and normalize to these themes.
+The other four old series IDs and SFI Classic are already canonical.
+The exact 41-team, 13-series and generic/OCS mapping tables are in frontend
+`docs/sfi-phase2d-racing-themes-reader.md` under “Exact migration mapping”.
+
+Old generic `accent` and `theme` preferences supply canonical identity and
+appearance only when their explicit replacements are absent. GET returns
+normalized values without updating saved data/revisions. PATCH validates old
+and new schemas, preserves unrelated fields, writes normalized supplied values,
+and retains revision-conflict protection. No schema migration, live bulk write,
+manufacturer mutation or approval change is included. Reminder delivery stays
+disabled, production flags remain default-off, and mutations use disposable DBs.
+
+Final verification: 25 isolated profile/settings tests passed, including all
+36 canonical appearance saves and every alias/generic migration, no-write reads,
+strict validation, account isolation, restart persistence and revision conflicts.
+Backend discovery passed 165 checks with five MySQL opt-in skips; all five MySQL
+checks passed separately on fresh disposable schemas. Configuration discovery
+passed 17 with the intentional separate-profile skip. Frontend regression passed
+216 checks. Actual Chromium/Windows Edge passed all 24 light/dark theme states,
+account synchronization/conflicts, the reader and public/staff layouts. All 63
+approved PDF actions passed; 111/63/48 availability remains unchanged. Production
+exclusion and confidentiality audits passed. All 31 live preview tables, including
+account settings, compare equal to the pre-change copy. Source documents, audit
+history, empty imports and disabled reminder delivery are preserved.
+
+Changed backend files: `api/sfi_settings.py`, `testing/test_sfi_profile.py`,
+`docs/sfi-phase2d-racing-reader-api.md`.
+
+
+## Earlier team-theme preference refinement (historical)
+
+The earlier selector supported SFI Classic plus the 40 requested team palettes,
 using 41 namespaced IDs defined by `ENUMS['racingTheme']`. The version-1 account
 settings API, strict value validation and optimistic concurrency remain intact.
 All 12 obsolete series identifiers remain accepted as aliases; generic
