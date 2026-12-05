@@ -9,7 +9,7 @@ from urllib.parse import urljoin, urlparse
 import requests
 
 from catalog import document_number, official_url, retain_document_history
-from catalog_import import MAX_FILE, current_document, inspect_pdf
+from catalog_import import MAX_FILE, current_document, dates, inspect_pdf
 
 ROOT = 'https://sfifoundation.com/specifications-participating-manufacturers/'
 HOSTS = {'sfifoundation.com', 'www.sfifoundation.com'}
@@ -72,11 +72,13 @@ def fetch(url, max_size=MAX_FILE):
     raise ValueError('Too many redirects')
 
 
-def discover():
-    url, data = fetch(ROOT, 4 * 1024 * 1024)
+def discover(fetcher=None):
+    download = fetcher or fetch
+    url, data = download(ROOT, 4 * 1024 * 1024)
     parser = Anchors()
     parser.feed(data.decode('utf-8', errors='replace'))
-    pages = {url}
+    pages = {url, 'https://sfifoundation.com/specifications-list/',
+             'https://sfifoundation.com/guidelinesbulletins/'}
     for href in parser.links:
         target = urljoin(url, href)
         p = urlparse(target)
@@ -96,17 +98,24 @@ def discover():
             )
             and not p.path.lower().endswith('.pdf')
         ):
-            pages.add(target.split('#')[0])
+            pages.add(target.split('#')[0].replace('https://www.sfifoundation.com/', 'https://sfifoundation.com/'))
     pdfs, failures = {}, []
     for page in sorted(pages)[:12]:
         try:
-            final, content = fetch(page, 4 * 1024 * 1024)
+            final, content = download(page, 4 * 1024 * 1024)
             parser = Anchors()
             parser.feed(content.decode('utf-8', errors='replace'))
             for href in parser.links:
                 target = urljoin(final, href)
+                # Old HTML lists have relative specification filenames beneath
+                # the page URL. Test their established official PDF namespace;
+                # a repaired URL remains only a candidate until content validation.
+                if (urlparse(final).path.rstrip('/') == '/specifications-list'
+                    and not urlparse(href).scheme and not href.startswith('/')
+                    and re.fullmatch(r'(?:Spec|TechBulletin)_[^/]+\.pdf', href, re.I)):
+                    target = 'https://www.sfifoundation.com/wp-content/pdfs/specs/' + href
                 if official_url(target) and re.search(
-                    r'/specs/', urlparse(target).path, re.IGNORECASE
+                    r'/(?:Spec|TechBulletin)[_ -]', urlparse(target).path, re.IGNORECASE
                 ):
                     pdfs[target] = page
         except Exception as exc:  # noqa: BLE001 -- report failures without approving documents
@@ -114,7 +123,7 @@ def discover():
     return pdfs, failures
 
 
-def validate_links(entries):
+def validate_links(entries, fetcher=None):
     """Every explicit check replaces approval, including failed rediscovery.
 
     Discovery/transport failures are temporary. Wrong bytes, identity, revision,
@@ -122,14 +131,18 @@ def validate_links(entries):
     An old verified URL is checked even when it disappears from the index.
     """
     checked_at = datetime.now(UTC).isoformat()
+    download = fetcher or fetch
     try:
-        links, failures = discover()
+        links, failures = discover(fetcher) if fetcher else discover()
     except Exception as exc:  # noqa: BLE001 -- report failures without approving documents
         links, failures = {}, [{'page': ROOT, 'error': type(exc).__name__}]
     for entry in entries:
         old_url = entry.get('document', {}).get('url')
         if official_url(old_url):
             links.setdefault(old_url, 'previous verification')
+        for candidate in entry.get('_candidate_urls', []):
+            if official_url(candidate):
+                links.setdefault(candidate, 'canonical legacy mapping; content verification required')
 
     def check(pair):
         url, page = pair
@@ -142,13 +155,13 @@ def validate_links(entries):
         # Filename associates a failed download or wrong-content result with its
         # intended identity. It never establishes successful verification.
         match = re.search(
-            r'/Spec_([0-9]+\.[0-9]+[A-Z]?)(?=[_.-]|$)',
+            r'/(?:Spec|TechBulletin)_([0-9]+\.[0-9]+[A-Z]?)(?=[_.-]|$)',
             urlparse(url).path,
             re.IGNORECASE,
         )
         result['target_number'] = match.group(1).upper() if match else None
         try:
-            final, data = fetch(url)
+            final, data = download(url)
             doc = inspect_pdf(data, urlparse(final).path)
             result.update(
                 spec_number=doc['spec_number'],
@@ -157,6 +170,7 @@ def validate_links(entries):
                 latest_change=doc['latest_change'],
                 document_identity_status=doc['status'],
                 url=final,
+                **({'discontinued_date': doc['discontinued_date']} if 'discontinued_date' in doc else {}),
             )
             result['status'] = 'inspected'
         except requests.HTTPError as exc:
@@ -193,12 +207,15 @@ def validate_links(entries):
             doc = dict(result)
             if doc['status'] == 'inspected':
                 evidence = {**doc, 'status': doc['document_identity_status']}
-                doc['status'] = (
-                    'verified_current'
-                    if entry.get('import_status') != 'conflict'
-                    and current_document(evidence, entry)
-                    else 'rejected'
-                )
+                if doc['document_identity_status'] == 'discontinued':
+                    doc.update(status='rejected', reason='official_discontinued_specification')
+                elif (doc['document_identity_status'] == 'identified'
+                      and doc.get('spec_number') == number and not dates(entry.get('revision_date', ''))):
+                    doc.update(status='needs_review', reason='missing_canonical_revision')
+                elif entry.get('import_status') != 'conflict' and current_document(evidence, entry):
+                    doc['status'] = 'verified_current'
+                else:
+                    doc.update(status='rejected', reason='identity_or_revision_mismatch')
             assessed.append(doc)
         # A known rejected candidate cannot revive via matching date strings in
         # apply_import. Only a fresh successful content check grants approval.
@@ -233,7 +250,7 @@ def validate_links(entries):
         result['status'] = (
             'verified_current'
             if any(r['status'] == 'verified_current' for r in related)
-            else 'rejected'
+            else ('rejected' if related else 'not_evaluated')
             if result['status'] == 'inspected'
             else result['status']
         )
