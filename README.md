@@ -448,3 +448,6 @@ Phase 2C local manufacturer accounts, approval permissions and organization-scop
 
 Phase 2D private administrative editing and append-only audit history:
 [Record management](docs/sfi-phase2d-record-management.md).
+
+Phase 2E adds private expiration management and persistent reminder planning with
+live delivery disabled. See [the schema, authorization, migration and scheduling guide](docs/sfi-phase2e-expiration-reminders.md).

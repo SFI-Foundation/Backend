@@ -193,12 +193,13 @@ class User(db.Model, UserMixin):
     # UserMixin/Flask-Login requires is_authenticated to be defined
     @property
     def is_authenticated(self):
-        return True
+        return self.is_active
 
     # UserMixin/Flask-Login requires is_active to be defined
     @property
     def is_active(self):
-        return True
+        from account_access import login_enabled
+        return login_enabled(self)
 
     # UserMixin/Flask-Login requires is_anonymous to be defined
     @property

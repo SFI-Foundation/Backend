@@ -18,9 +18,12 @@ api = Api(user_api)
 
 def reserved_admin_uid(uid):
     # MySQL usernames may compare case-insensitively and ignore trailing spaces.
-    return isinstance(uid, str) and uid.strip().casefold() in {
+    reserved = {
         'admin', current_app.config.get('ADMIN_UID', app.config['ADMIN_UID']).strip().casefold(),
     }
+    # A deleted/retired login identity must not be recreated through public signup.
+    reserved.update(value.strip().casefold() for value in current_app.config.get('DISABLED_LOGIN_UIDS', ()))
+    return isinstance(uid, str) and uid.strip().casefold() in reserved
 
 
 def _without_password(user_data):
@@ -398,7 +401,7 @@ class UserAPI:
     
                 user = User.query.filter_by(_uid=uid).first()
                 
-                if user is None or not user.is_password(password):
+                if user is None or not user.is_active or not user.is_password(password):
                     
                     return {'message': f"Invalid user id or password"}, 401
                             

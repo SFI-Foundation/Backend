@@ -6,7 +6,7 @@ from flask import Blueprint, current_app, g, request
 from sqlalchemy import select, or_
 from __init__ import db
 from api.authorize import auth_required
-from api.sfi_manufacturers import local_only, confidential, status, two_months
+from api.sfi_manufacturers import local_only, confidential, status, two_months, manufacturer_timezone
 from api.sfi_manufacturer_access import access_for
 from model.sfi_manufacturer import (Manufacturer, Enrollment, ProductModel,
     Classification, Variation, TestReport, TestEvidence, ProductTest)
@@ -81,7 +81,7 @@ def projection(query=''):
         hidden={s.record_key for s in db.session.scalars(select(RecordState).where(RecordState.record_type=='associations',RecordState.archived.is_(True)))}
         visible_tests={t.id for t in tests}
         links=[l for l in links if l.test_id in visible_tests and f'{l.product_id}:{l.test_id}' not in hidden]
-    timezone = current_app.config.get('SFI_MANUFACTURER_TIMEZONE', 'America/Los_Angeles')
+    timezone = manufacturer_timezone()
     today = datetime.now(ZoneInfo(timezone)).date()
     tests_by_id, reports_by_id = {t.id: t for t in tests}, {r.id: r for r in reports}
     names = {p.id: p.name for p in products}

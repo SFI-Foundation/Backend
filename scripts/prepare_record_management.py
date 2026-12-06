@@ -26,7 +26,6 @@ def prepare(source,directory):
     with sqlite3.connect('file:'+str(original)+'?mode=ro',uri=True) as src,sqlite3.connect(database) as dst:
         baseline=fingerprints(src);src.backup(dst)
     shutil.copytree(source/'imports',directory/'imports')
-    shutil.copyfile(source/'staff-credentials.json',directory/'staff-credentials.json')
     config=json.loads((source/'local-configuration.json').read_text())
     if not(config.get('accounts_enabled') is True and config.get('imports_enabled') is True):raise ValueError('Use the approved Phase 2C source.')
     config.update(record_management_enabled=True,import_directory=str(directory/'imports'))

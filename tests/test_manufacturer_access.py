@@ -151,6 +151,9 @@ class AccessTests(unittest.TestCase):
         self.assertNotIn(beta['tests'][0]['id'],result['products'][0]['test_ids'])
         self.assertNotIn('Beta',json.dumps(result))
 
+    # Keep session signing deterministic when the WSL host synchronizes its clock.
+    # This test verifies current access revocation, not cookie age.
+    @patch('itsdangerous.timed.TimestampSigner.get_timestamp', new=lambda self: 1_800_000_000)
     def test_revocation_enforced_during_existing_jwt_and_flask_sessions(self):
         c,row=self.grant('alice')
         session_client=self.app.test_client()

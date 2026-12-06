@@ -62,7 +62,7 @@ def auth_required(roles=None):
                     data = jwt.decode(token, current_app.config["SECRET_KEY"], algorithms=["HS256"])
                     user = User.query.filter_by(_uid=data["_uid"]).first()
                     
-                    if user is None:
+                    if user is None or not user.is_active:
                         return {
                             "message": "Invalid Authentication token!",
                             "data": None,
@@ -85,11 +85,11 @@ def auth_required(roles=None):
                         "data": None,
                         "error": "Unauthorized"
                     }, 401
-                except Exception as e:
+                except Exception:
                     return {
                         "message": "Something went wrong decoding the token!",
                         "data": None,
-                        "error": str(e)
+                        "error": "Authentication unavailable"
                     }, 500
             
             # At this point, user is authenticated via either session or JWT
