@@ -16,8 +16,6 @@ def prepare(source,directory):
     with sqlite3.connect('file:'+str(source/'manufacturer-preview.db')+'?mode=ro',uri=True) as src,sqlite3.connect(database) as dst:
         before=fingerprints(src);src.backup(dst)
     shutil.copytree(source/'imports',directory/'imports')
-    if (source/'staff-credentials.json').is_file():
-        shutil.copyfile(source/'staff-credentials.json',directory/'staff-credentials.json')
     cfg=json.loads((source/'local-configuration.json').read_text())
     if cfg.get('record_management_enabled') is not True:raise ValueError('Use the approved Phase 2D source.')
     cfg.update(expiration_reminders_enabled=True,import_directory=str(directory/'imports'))

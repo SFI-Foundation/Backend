@@ -124,6 +124,8 @@ class ExistingAdministratorTests(unittest.TestCase):
         cfg = json.loads(configuration.read_text())
         cfg['disabled_login_uids'] = ['retired']
         configuration.write_text(json.dumps(cfg))
+        # Legacy plaintext sidecars must never propagate into new previews.
+        (folders[0] / 'staff-credentials.json').write_text(json.dumps(dict(uid='retired', password='synthetic-only')))
         document_review(folders[0], folders[1])
         engine = private_engine('sqlite:///' + str(folders[1] / 'manufacturer-preview.db'))
         access_upgrade(engine)
@@ -141,7 +143,8 @@ class ExistingAdministratorTests(unittest.TestCase):
         engine.dispose()
         expiration(folders[2], folders[3])
         for folder in folders:
-            self.assertFalse((folder / 'staff-credentials.json').exists())
+            if folder != folders[0]:
+                self.assertFalse((folder / 'staff-credentials.json').exists())
             cfg = json.loads((folder / 'local-configuration.json').read_text())
             self.assertEqual(cfg['staff_uids'], ['existing-admin'])
             self.assertEqual(cfg['disabled_login_uids'], ['retired'])

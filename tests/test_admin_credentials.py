@@ -136,6 +136,41 @@ class AdminCredentialsTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/sfi/profile').status_code, 200)
         self.assertFalse(other.is_admin())
 
+    def test_deleted_identity_rejects_old_tokens_sessions_and_public_recreation(self):
+        import json
+        import sqlite3
+        from scripts.delete_local_account import delete_account
+        retired = self.admin()
+        old_id = retired.id
+        self.assertEqual(self.login().status_code, 200)
+        token = self.client.get_cookie('test-auth').value
+        remaining = User(name='Remaining Admin', uid='remaining-admin', password=OLD_PASSWORD, role='Admin')
+        SfiGroup.by_name('administrators').members.append(remaining)
+        db.session.add(remaining)
+        db.session.commit()
+        db.session.remove()
+        configuration = Path(self.directory.name, 'local-configuration.json')
+        configuration.write_text(json.dumps(dict(enabled=True, administrator_uid='remaining-admin',
+            staff_uids=['remaining-admin'], disabled_login_uids=[UID])))
+        backup = Path(self.directory.name, 'before-deletion.db')
+        with sqlite3.connect(self.path) as c, sqlite3.connect(backup) as b:
+            c.backup(b)
+        delete_account(self.path, configuration, backup, UID)
+        self.app.config.update(ADMIN_UID='remaining-admin', DISABLED_LOGIN_UIDS=[UID])
+        self.assertEqual(self.login().status_code, 401)
+        self.assertEqual(self.client.get('/api/sfi/profile').status_code, 401)
+        bearer = self.app.test_client()
+        self.assertEqual(bearer.get('/api/sfi/profile', headers={'Authorization':'Bearer '+token}).status_code, 401)
+        session = self.app.test_client()
+        with session.session_transaction() as state:
+            state['_user_id'], state['_fresh'] = str(old_id), True
+        self.assertEqual(session.get('/api/sfi/profile').status_code, 401)
+        for uid in [UID, UID.upper(), UID+' ']:
+            self.assertEqual(bearer.post('/api/user', json=dict(uid=uid, name='Synthetic account', password=PASSWORD)).status_code, 400)
+        self.assertEqual(User.query.count(), 1)
+        self.assertEqual(self.login(uid='remaining-admin', password=OLD_PASSWORD).status_code, 200)
+        self.assertTrue(self.client.get('/api/sfi/profile').json['can_manage_roles'])
+
     def test_missing_account_requires_explicit_bootstrap(self):
         self.assertEqual(self.login().status_code, 401)
         with self.assertRaises(RecoveryError):

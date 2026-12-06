@@ -4,7 +4,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import shutil
 import sqlite3
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -24,9 +23,6 @@ def prepare(source,directory,converter='wvWare',converter_config=None,converter_
     config=json.loads((source/'local-configuration.json').read_text());config.update(imports_enabled=True,import_directory=str(directory/'imports'),word_converter=converter,word_converter_config=converter_config,word_converter_library_path=converter_library_path)
     private_path(directory/'imports',directory=True)
     configuration.write_text(json.dumps(config,indent=2)+'\n');configuration.chmod(0o600)
-    if (source/'staff-credentials.json').is_file():
-        shutil.copyfile(source/'staff-credentials.json',directory/'staff-credentials.json')
-        (directory/'staff-credentials.json').chmod(0o600)
     print('Disposable private review copy prepared; actual manufacturer database is unchanged.')
 
 if __name__=='__main__':

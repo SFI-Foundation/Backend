@@ -63,6 +63,29 @@ deleting its historical account or invalidating other users' sessions. Keep the
 disabled list in the persistent private configuration and restart the managed
 preview after changing it. No account credentials belong in configuration reports.
 
+An unreferenced temporary login can be permanently removed with
+`scripts/delete_local_account.py --database PRIVATE_DATABASE
+--configuration PRIVATE_CONFIGURATION --backup VERIFIED_PRIVATE_DATABASE_BACKUP
+--uid RETIRED_UID`. Verify the real administrator first. The account must already
+be disabled and absent from staff grants; the protected administrator must remain
+the sole staff UID. The private backup must exactly match the current database.
+The command explicitly removes only account-owned preferences/memberships and the
+login row, enables SQLite secure deletion, and removes that identity's active
+plaintext credential sidecar. It checks every foreign key and compares all tables
+before commit. Any historical/business dependency or unexpected trigger side
+effect blocks deletion and rolls back; it never changes an actor to Admin. A
+referenced account requires a separately reviewed historical-identity migration.
+Numeric session IDs must remain below the protected administrator's ID, preventing
+reuse through normal SQLite account allocation. Other ID layouts require migration.
+
+Retain the deleted UID in the private disabled-login denylist to prevent public
+re-registration, including case/whitespace variants. This is a reserved identity,
+not an account, credential or staff grant. Missing identities cannot authenticate
+with old JWT cookies, bearer tokens or numeric Flask sessions. Startup seeds no
+accounts. Preparation copies preserve database identities and private configuration
+but never propagate legacy plaintext staff credential sidecars. Required private
+database backups remain outside Git and are not active login stores.
+
 Run `scripts/import_manufacturer_records.py --sources PRIVATE_SOURCE_DIRECTORY
 --database PRIVATE_SQLITE_PATH --report PRIVATE_RECONCILIATION_JSON`.
 The tool converts all documents locally before opening its batch transaction.

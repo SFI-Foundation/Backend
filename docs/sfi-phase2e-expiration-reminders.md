@@ -42,7 +42,7 @@ python scripts/schedule_expiration_reminders.py \
   --database PRIVATE_PREPARED_DATABASE --configuration PRIVATE_CONFIGURATION
 ```
 
-Preparation copies the approved SQLite database through the backup API and preserves original uploads/credentials privately. A verified private backup precedes additive DDL. All original table fingerprints and source bytes are compared, with integrity/FK checks. Migration is repeatable; only new policy defaults are initialized. Existing business records/accounts are never seeded or rewritten. MySQL upgrade is explicit and tested in a disposable local QA schema; its DDL is not transactional. There is no destructive downgrade.
+Preparation copies the approved SQLite database through the backup API and preserves original uploads and identity configuration privately. Legacy plaintext staff credential sidecars are not propagated. A verified private backup precedes additive DDL. All original table fingerprints and source bytes are compared, with integrity/FK checks. Migration is repeatable; only new policy defaults are initialized. Existing business records/accounts are never seeded or rewritten. MySQL upgrade is explicit and tested in a disposable local QA schema; its DDL is not transactional. There is no destructive downgrade.
 
 Startup checks explicit `expiration_reminders_enabled: true`, existing record-management/account/import enablement, local runtime and schema availability. Startup performs no DDL or scheduling. Scheduling is an explicit repeatable command and also reconciles inside existing writes. It has no delivery option and installs no background service. The operational cadence and any catch-up/retry policy require SFI confirmation.
 
