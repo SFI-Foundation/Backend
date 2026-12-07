@@ -1,3 +1,11 @@
-# New location for dynamic data
+# Existing database path compatibility
 
-> An SQL database is an example of dynamic data.  SQLAlchemy 3.x and beyond stores database in the app’s instance folder.  The volumes subdirectory with in this folder is made to be consistent with Docker terminology.
+New SQLite databases default to `instance/sfi/databases/`. Existing explicit
+SQLite URIs such as `sqlite:///volumes/user_management.db` still resolve relative
+to Flask's instance directory. Preserve those databases when upgrading; do not
+initialize an empty replacement over existing records.
+
+Only this documentation is tracked here. Databases and other runtime files are
+private and ignored. Container deployments persist the complete instance
+directory on a durable volume. See `docs/sfi-instance-storage.md` for migration,
+backup, provisioning and rollback instructions.

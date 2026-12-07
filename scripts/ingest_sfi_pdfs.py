@@ -165,7 +165,7 @@ def ingest():
 
     pdf_paths = collect_pdf_paths(spec_data)
     base_url = os.environ.get('SFI_PDF_BASE_URL', DEFAULT_BASE_URL)
-    cache_dir = Path(app.instance_path) / 'sfi_pdf_cache'
+    cache_dir = Path(app.config['SFI_PDF_CACHE_DIRECTORY'])
     succeeded = 0
     failed = 0
     specs_updated = 0

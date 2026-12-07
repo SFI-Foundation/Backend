@@ -13,6 +13,7 @@ from __init__ import db
 from api.sfi_manufacturers import manufacturer_api
 from model.user import User
 from manufacturer_import import private_path
+from storage_paths import StoragePaths, backend_path
 
 
 def create_app(database, configuration):
@@ -51,11 +52,15 @@ def create_app(database, configuration):
         from flask import Request, current_app
         from api.sfi_imports import imports_api
         from manufacturer_documents import MAX_UPLOAD
-        directory=private_path(configuration['import_directory'],directory=True)
+        directory=private_path(backend_path(configuration.get('import_directory') or app.config['SFI_IMPORT_DIRECTORY']),directory=True)
         if not database.startswith('sqlite://'):
             raise ValueError('Local document reviews require the private SQLite sandbox')
-        if database!='sqlite://' and directory.parent!=Path(database.removeprefix('sqlite:///')).resolve().parent:
-            raise ValueError('Upload storage must be beside the private database, outside public files')
+        if database!='sqlite://':
+            database_path=Path(database.removeprefix('sqlite:///')).resolve()
+            storage_root=Path(app.config['SFI_STORAGE_ROOT'])
+            same_private_root=directory.is_relative_to(storage_root) and database_path.is_relative_to(storage_root)
+            if not same_private_root and directory.parent!=database_path.parent:
+                raise ValueError('Database and imports must share a private storage root')
         class PrivateUploadRequest(Request):
             def _get_file_stream(self,*args,**kwargs):
                 return tempfile.TemporaryFile(mode='w+b',dir=current_app.config['SFI_IMPORT_DIRECTORY'])
@@ -118,13 +123,14 @@ def create_app(database, configuration):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--database',required=True,type=Path)
-    p.add_argument('--configuration',required=True,type=Path)
+    storage=StoragePaths.resolve()
+    p.add_argument('--database',type=Path,default=storage.databases/'manufacturer-preview.db')
+    p.add_argument('--configuration',type=Path,default=storage.config/'local-preview.json')
     p.add_argument('--port',type=int,default=8605)
     p.add_argument('--reload',action='store_true')
     a=p.parse_args()
     os.umask(0o077)
-    database=private_path(a.database);config=private_path(a.configuration)
+    database=private_path(backend_path(a.database));config=private_path(backend_path(a.configuration))
     if not database.is_file():
         p.error('Prepare a private database first')
     create_app('sqlite:///'+str(database),json.loads(config.read_text())).run(

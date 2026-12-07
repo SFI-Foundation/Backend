@@ -13,13 +13,15 @@ import os
 from pathlib import Path
 import shutil
 import sqlite3
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+
+
+from storage_paths import private_path
 
 
 def private(path):
-    path = Path(path).expanduser().resolve()
-    if any((p / '.git').is_file() or (p / '.git' / 'HEAD').is_file() for p in (path, *path.parents)):
-        raise ValueError('Maintenance data must stay outside Git worktrees.')
-    return path
+    return private_path(path, directory=Path(path).is_dir())
 
 
 def quoted(name):

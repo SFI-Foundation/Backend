@@ -93,7 +93,7 @@ python scripts/ingest_sfi_pdfs.py
 
 The script reads unique `spec_pdfs` paths from `sfi_specs.json`, resolves relative
 paths against `https://sfifoundation.com/wp-content/pdfs/`, and stores downloaded
-PDFs in the ignored `instance/sfi_pdf_cache/` directory. Set `SFI_PDF_BASE_URL`
+PDFs in the ignored `instance/sfi/pdf_cache/` directory. Set `SFI_PDF_BASE_URL`
 to override that base. Cached valid PDFs are reused on later runs. Text is
 extracted page-by-page and stored as overlapping 800-character chunks in
 `sfi_spec_chunks`; each row has a `spec_id`, one-based `page`, and per-spec
@@ -105,7 +105,7 @@ logged and skipped without discarding existing chunks.
 flowchart TD
     A["scripts/ingest_sfi_pdfs.py"] --> B["Read spec_pdfs from sfi_specs.json"]
     B --> C{"Cached valid PDF?"}
-    C -->|No| D["Download once to instance/sfi_pdf_cache"]
+    C -->|No| D["Download once to instance/sfi/pdf_cache"]
     C -->|Yes| E["Reuse cached PDF"]
     D --> F["Extract text page-by-page"]
     E --> F
@@ -168,8 +168,8 @@ python scripts/db_init.py
 
 This initializer drops tables after confirmation. Do not run it against an
 existing/shared database. For preferences upgrades, use the additive settings
-migration documented below. The repository includes prototype SQLite files: in a disposable
-clone only, use a new empty `instance/volumes/user_management.db` and accept the
+migration documented below. In a disposable
+clone only, use a new empty `instance/sfi/databases/user_management.db` and accept the
 initializer prompt (main imports create tables before that prompt).
 
 Run the backend:
@@ -194,12 +194,12 @@ and never prints credentials or hashes.
 
 ```bash
 # First administrator only: dry run, then explicitly confirmed application.
-python scripts/admin_credentials.py --database-path "$PWD/instance/volumes/user_management.db" --uid '<configured-admin-uid>' --bootstrap --dry-run
-python scripts/admin_credentials.py --database-path "$PWD/instance/volumes/user_management.db" --uid '<configured-admin-uid>' --bootstrap --apply
+python scripts/admin_credentials.py --database-path "$PWD/instance/sfi/databases/user_management.db" --uid '<configured-admin-uid>' --bootstrap --dry-run
+python scripts/admin_credentials.py --database-path "$PWD/instance/sfi/databases/user_management.db" --uid '<configured-admin-uid>' --bootstrap --apply
 
 # Existing authorized administrator: use its reviewed numeric database ID.
-python scripts/admin_credentials.py --database-path "$PWD/instance/volumes/user_management.db" --uid '<configured-admin-uid>' --user-id 123 --dry-run
-python scripts/admin_credentials.py --database-path "$PWD/instance/volumes/user_management.db" --uid '<configured-admin-uid>' --user-id 123 --apply
+python scripts/admin_credentials.py --database-path "$PWD/instance/sfi/databases/user_management.db" --uid '<configured-admin-uid>' --user-id 123 --dry-run
+python scripts/admin_credentials.py --database-path "$PWD/instance/sfi/databases/user_management.db" --uid '<configured-admin-uid>' --user-id 123 --apply
 ```
 
 `--apply` validates the plan and requires typing `APPLY` before writing, then
@@ -362,7 +362,8 @@ GRANT ALL PRIVILEGES ON sfi_development.* TO 'sfi_dev'@'localhost';
 Set endpoint, port, name and both credentials in `.env`; leave `SFI_DATABASE_URI`
 blank when using these variables. Do not substitute an existing production schema.
 For SQLite development leave all MySQL credentials blank. Preserve existing files
-under `instance/volumes/`; use an explicitly named disposable SQLite URI for QA.
+under `instance/sfi/databases/` or an explicitly configured `instance/volumes/`
+path; use an explicitly named disposable SQLite URI for QA.
 
 ### Additive settings migration and rollback
 
@@ -451,3 +452,11 @@ Phase 2D private administrative editing and append-only audit history:
 
 Phase 2E adds private expiration management and persistent reminder planning with
 live delivery disabled. See [the schema, authorization, migration and scheduling guide](docs/sfi-phase2e-expiration-reminders.md).
+
+
+## Private storage and durable deployments
+
+See [SFI instance storage](docs/sfi-instance-storage.md) for the default runtime
+layout, path overrides, verified migration, secure provisioning, persistent
+Docker volumes, confidentiality controls and rollback. No external private-data
+directory is required.

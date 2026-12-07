@@ -3,20 +3,22 @@
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from catalog_import import apply_import, build_import
-from sfi_config import private_data_dir
+from storage_paths import StoragePaths, backend_path, database_uri, private_path
 
 
 def main():
+    os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         '--source-dir',
         type=Path,
-        default=private_data_dir(),
+        default=StoragePaths.resolve().sources,
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dry-run', action='store_true')
@@ -28,8 +30,8 @@ def main():
     parser.add_argument(
         '--report',
         type=Path,
-        required=True,
-        help='Write outside Git; contains private provenance',
+        default=StoragePaths.resolve().reports/'catalog-import-report.json',
+        help='Write to ignored private storage; contains private provenance',
     )
     parser.add_argument(
         '--strict',
@@ -47,6 +49,9 @@ def main():
         help='Fetch ONLY public official SFI pages/PDFs; no private uploads',
     )
     args = parser.parse_args()
+    args.source_dir = backend_path(args.source_dir)
+    args.report = private_path(backend_path(args.report))
+    args.catalog = backend_path(args.catalog)
     report = build_import(args.source_dir, json.loads(args.catalog.read_text()))
     if args.validate_links:
         from catalog_links import validate_links
@@ -77,7 +82,7 @@ def main():
         from sqlalchemy import create_engine, inspect
         from sqlalchemy.orm import Session
 
-        engine = create_engine(args.database)
+        engine = create_engine(database_uri(args.database))
         if not {'sfi_specs', 'sfi_catalog_entries'} <= set(
             inspect(engine).get_table_names()
         ):

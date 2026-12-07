@@ -21,6 +21,7 @@ Usage:
 """
 
 import json
+from pathlib import Path
 import os
 import shutil
 import subprocess
@@ -38,8 +39,9 @@ from db_utils import authenticate, filter_default_data, BASE_URL, UID, PASSWORD
 
 # ── Configuration ──────────────────────────────────────────────────────────────
 
-PERSISTENCE_PREFIX = "instance"
-JSON_DATA = f"{PERSISTENCE_PREFIX}/data.json"
+from storage_paths import backup_sqlite, sqlite_file
+PERSISTENCE_PREFIX = app.config['SFI_BACKUP_DIRECTORY']
+JSON_DATA = str(Path(PERSISTENCE_PREFIX) / 'data.json')
 
 # Export endpoints (one per data type)
 EXPORT_ENDPOINTS = {
@@ -62,35 +64,8 @@ PAGINATED_TYPES = {'users', 'microblogs', 'posts', 'topics', 'personas', 'user_p
 
 def backup_database(db_uri, backup_uri, db_string):
     """Back up the current database before overwriting it."""
-    db_name = db_uri.split('/')[-1]
-
-    if 'mysql' in db_string:
-        backup_file = f"{db_name}_backup.sql"
-        os.environ['MYSQL_PWD'] = app.config["DB_PASSWORD"]
-        try:
-            subprocess.run(
-                ['mysqldump', '-h', app.config["DB_ENDPOINT"],
-                 '-u', app.config["DB_USERNAME"],
-                 f'-p{app.config["DB_PASSWORD"]}', db_name, '>', backup_file],
-                check=True, shell=True,
-            )
-            print(f"MySQL database backed up to {backup_file}")
-        except subprocess.CalledProcessError as e:
-            print(f"mysqldump failed: {e}")
-        finally:
-            del os.environ['MYSQL_PWD']
-
-    elif 'sqlite' in db_string:
-        if backup_uri:
-            db_path     = db_uri.replace('sqlite:///', f"{PERSISTENCE_PREFIX}/")
-            backup_path = backup_uri.replace('sqlite:///', f"{PERSISTENCE_PREFIX}/")
-            shutil.copyfile(db_path, backup_path)
-            print(f"SQLite database backed up to {backup_path}")
-        else:
-            print("Backup not supported for production database.")
-
-    else:
-        print("Unsupported database type for backup.")
+    from scripts.backup_sfi_storage import backup_database as snapshot_database
+    snapshot_database(db_uri, Path(app.config['SFI_BACKUP_DIRECTORY']), app.instance_path)
 
 
 def create_database_if_missing(engine, db_name):
@@ -650,6 +625,7 @@ def load_all(all_data):
 # ── Entry point ────────────────────────────────────────────────────────────────
 
 def main():
+    os.umask(0o077)
     # Step 0: Warn user and back up existing database
     with app.app_context():
         try:

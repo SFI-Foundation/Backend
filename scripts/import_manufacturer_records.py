@@ -44,7 +44,7 @@ def run(args):
 if __name__ == '__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--sources',required=True,type=Path)
-    p.add_argument('--database',required=True,type=Path,help='Private SQLite path outside every Git worktree')
+    p.add_argument('--database',required=True,type=Path,help='Private SQLite path in ignored instance/sfi or explicit private QA storage')
     p.add_argument('--report',required=True,type=Path)
     p.add_argument('--converter',default='wvWare')
     p.add_argument('--converter-config')

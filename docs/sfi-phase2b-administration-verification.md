@@ -1,3 +1,6 @@
+> Storage paths below were migrated into the backend instance directory. See
+> [current storage and deployment instructions](sfi-instance-storage.md).
+
 # Phase 2B administrative verification — 2026-12-03
 
 Both repositories remain on `phase2/document-import-review`. Changes are local;
@@ -7,7 +10,7 @@ direct links are in [administrative operation](sfi-phase2b-document-imports.md).
 ## Data preservation
 
 The restricted pre-cleanup SQLite backup, uploaded originals and cleanup manifest
-remain under `sfi-private-data/phase2b/backups/`, outside both repositories.
+remain under `instance/sfi/backups/legacy/phase2b/backups/`, untracked by Git.
 Removal was based on six known fixture hashes and immutable import confirmation
 results, rather than manufacturer-name matching. The seven removed stages include
 the fixture's previously discarded/cancelled reviews. Three fixture imports had

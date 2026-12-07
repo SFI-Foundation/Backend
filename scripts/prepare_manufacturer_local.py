@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prepare a NEW private localhost sandbox using an existing administrator.
 
-The database and configuration stay outside Git, with 0600 permissions.
+The database and configuration stay untracked in private storage, with 0600 permissions.
 Does not enable synthetic role-switch login or change any existing database.
 """
 import argparse

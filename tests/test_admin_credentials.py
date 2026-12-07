@@ -37,7 +37,7 @@ class ConfigurationLoadingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             backend = Path(directory, 'backend')
             backend.mkdir()
-            for name in ('__init__.py', 'security_config.py'):
+            for name in ('__init__.py', 'security_config.py', 'storage_paths.py'):
                 shutil.copyfile(root / name, backend / name)
             (backend / '.env').write_text(
                 f'ADMIN_UID={UID}\nADMIN_PASSWORD={PASSWORD}\n'

@@ -34,19 +34,16 @@ from main import app, db, generate_data
 # Backup the old database
 def backup_database(db_uri, backup_uri):
     """Backup the current database."""
-    if backup_uri:
-        db_path = db_uri.replace('sqlite:///', 'instance/')
-        backup_path = backup_uri.replace('sqlite:///', 'instance/')
-        if not os.path.exists(db_path):
-            return  # Fresh database: nothing to back up.
-        os.makedirs(os.path.dirname(backup_path), exist_ok=True)
-        shutil.copyfile(db_path, backup_path)
-        print(f"Database backed up to {backup_path}")
-    else:
-        print("Backup not supported for production database.")
+    from storage_paths import backup_sqlite, sqlite_file
+    destination = sqlite_file(backup_uri, app.instance_path) if backup_uri else None
+    if destination and backup_sqlite(db_uri, destination, app.instance_path):
+        print("SQLite backup verified in private storage.")
+    elif not destination:
+        print("Use the explicit MySQL backup procedure for production.")
 
 # Main extraction and loading process
 def main():
+    os.umask(0o077)
     
     # Step 0: Warning to the user and backup table
     with app.app_context():

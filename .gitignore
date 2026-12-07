@@ -45,3 +45,12 @@ instance/phase1*/
 *.p12
 *.pfx
 /qa-evidence/
+
+# Private SFI data, all account uploads, exports, credentials and databases.
+/instance/*
+/instance/sfi/
+!/instance/volumes/
+/instance/volumes/*
+!/instance/volumes/README.md
+/backend.log
+.DS_Store

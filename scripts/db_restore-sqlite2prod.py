@@ -19,6 +19,7 @@ Usage:
 """
 
 import json
+from pathlib import Path
 import os
 import sys
 
@@ -30,7 +31,7 @@ from db_utils import authenticate, filter_default_data, BASE_URL, UID, PASSWORD
 
 # ── Configuration ──────────────────────────────────────────────────────────────
 
-LOCAL_JSON = "instance/data.json"
+LOCAL_JSON = str(Path(app.config['SFI_BACKUP_DIRECTORY']) / 'data.json')
 
 # Import endpoints (order matters: sections and users first)
 IMPORT_ENDPOINTS = {
@@ -256,6 +257,7 @@ def import_all_data(all_data, cookies):
 # ── Entry point ────────────────────────────────────────────────────────────────
 
 def main():
+    os.umask(0o077)
     print("=" * 60)
     print("Database Restore: SQLite → Production")
     print("=" * 60)

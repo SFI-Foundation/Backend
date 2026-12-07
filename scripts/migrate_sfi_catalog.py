@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import create_engine
 
 from model.sfi_spec import SfiCatalogEntry
+from storage_paths import database_uri
 
 
 def upgrade(engine):
@@ -31,7 +32,7 @@ def main():
         help='Explicit SQLAlchemy URI; never inferred from production config',
     )
     args = parser.parse_args()
-    engine = create_engine(args.database)
+    engine = create_engine(database_uri(args.database))
     if engine.url.get_backend_name() == 'sqlite':
         path = Path(engine.url.database or '')
         if not path.is_file():

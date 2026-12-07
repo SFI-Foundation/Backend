@@ -1,3 +1,6 @@
+> Storage paths below were migrated into the backend instance directory. See
+> [current storage and deployment instructions](sfi-instance-storage.md).
+
 # Phase 2C local verification — 2026-12-03
 
 The isolated backend/frontend branches are both `phase2/manufacturer-account-access`,
@@ -129,7 +132,7 @@ Detailed private audit/baseline data, credentials, uploads and backups stay outs
 ## Managed preview and review
 
 The root `./start-sfi-board-review.sh restart` adapter and primary frontend GNUmakefile
-now select the actual Phase 2C worktrees and `sfi-private-data/phase2c/` database.
+now select the actual Phase 2C worktrees and `instance/sfi/archives/phase2c/` database.
 Process command/cwd inspection and `make preview-status` confirm that selection.
 Jekyll uses development mode, empty baseurl, polling and
 `_config.yml,_config.phase2c-local.yml`; the backend uses stat reload with debugger off.
