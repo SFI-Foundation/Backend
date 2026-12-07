@@ -39,14 +39,15 @@ pdfplumber. Keep sources and detailed reports outside both repositories.
 From Backend, set the actual source directory. In this workspace it is:
 
 ```bash
-export SFI_PRIVATE_DATA_DIR=/home/ruhaanb622/sfi-foundation/sfi-private-data
+export SFI_PRIVATE_DATA_DIR=/home/ruhaanb622/sfi-foundation/SFI-Backend/instance/sfi-private-data
 python scripts/import_sfi_catalog.py --source-dir "$SFI_PRIVATE_DATA_DIR" \
   --dry-run --report /tmp/sfi-import-report.json
 ```
 
 Omitting `--apply` always means dry-run. `--source-dir` overrides the environment.
-The default is `../sfi-private-data` from the current directory; use an absolute
-path when invoking from another directory. `--catalog` optionally supplies a
+The default is `instance/sfi-private-data` inside the Backend repository
+(gitignored), regardless of the current directory; relative
+`SFI_PRIVATE_DATA_DIR` values also resolve from the Backend root. `--catalog` optionally supplies a
 reviewed legacy JSON catalog for category/alias enrichment. No URL is guessed
 from these legacy filenames.
 

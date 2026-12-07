@@ -3,12 +3,12 @@
 
 import argparse
 import json
-import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from catalog_import import apply_import, build_import
+from sfi_config import private_data_dir
 
 
 def main():
@@ -16,7 +16,7 @@ def main():
     parser.add_argument(
         '--source-dir',
         type=Path,
-        default=Path(os.environ.get('SFI_PRIVATE_DATA_DIR', '../sfi-private-data')),
+        default=private_data_dir(),
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dry-run', action='store_true')
