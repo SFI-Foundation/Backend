@@ -24,10 +24,12 @@ from model.persona import Persona, UserPersona  # noqa: F401 -- register ORM rel
 from model.sfi_spec import SfiSpec, SfiSpecChunk
 from model.user import User
 from model.user_gear import UserGear  # noqa: F401 -- register account gear relationships
+from storage_paths import BACKEND_ROOT, configure_storage
 
 
 def create_app(database):
-    app = Flask('sfi-phase1-local')
+    app = Flask('sfi-phase1-local', root_path=str(BACKEND_ROOT), instance_path=str(BACKEND_ROOT / 'instance'))
+    configure_storage(app)
     app.config.update(
         SQLALCHEMY_DATABASE_URI=database,
         SECRET_KEY=os.urandom(32),

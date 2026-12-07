@@ -18,7 +18,7 @@ class SettingsConfigurationTests(unittest.TestCase):
     def test_env_loading_from_another_directory_and_environment_precedence(self):
         with tempfile.TemporaryDirectory(prefix='sfi-settings-config-') as directory:
             source = Path(directory)
-            for name in ('__init__.py', 'security_config.py'):
+            for name in ('__init__.py', 'security_config.py', 'storage_paths.py'):
                 shutil.copyfile(ROOT / name, source / name)
             (source / '.env').write_text(
                 'SECRET_KEY=' + secrets.token_urlsafe(48) + '\n'

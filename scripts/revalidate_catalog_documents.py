@@ -21,11 +21,11 @@ from catalog_import import current_document
 from catalog_links import validate_links
 
 
+from storage_paths import private_path
+
+
 def private(path):
-    path = Path(path).expanduser().resolve()
-    if any((p/'.git').is_file() or (p/'.git/HEAD').is_file() for p in (path,*path.parents)):
-        raise ValueError('Database, backups and detailed reports must stay outside Git.')
-    return path
+    return private_path(path, directory=Path(path).is_dir())
 
 
 def revalidate(database, previous_validation, report, apply=False, only_unavailable=False,
@@ -33,7 +33,7 @@ def revalidate(database, previous_validation, report, apply=False, only_unavaila
     os.umask(0o077)
     database, report = private(database), private(report)
     if not database.is_file():raise ValueError('An existing prepared private database is required.')
-    prior=json.loads(Path(previous_validation).read_text())
+    prior=json.loads(private(previous_validation).read_text())
     old={e['canonical_id']:e for e in prior['entries']}
     with sqlite3.connect('file:'+str(database)+'?mode=ro',uri=True) as c:
         snapshots=dict(c.execute('SELECT spec_number,payload FROM sfi_catalog_entries'))

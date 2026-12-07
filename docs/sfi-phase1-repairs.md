@@ -1,3 +1,6 @@
+> Storage paths below were migrated into the backend instance directory. See
+> [current storage and deployment instructions](sfi-instance-storage.md).
+
 # Phase 1 repairs and localhost acceptance
 
 Verdict: **PASS WITH CONDITIONS**. The implementation findings and regressions
@@ -155,9 +158,9 @@ No failed final regression or build check remains.
 Exact actual-source invocations from Backend (reports stay outside Git):
 
 ```bash
-PYTHON_DOTENV_DISABLED=1 "$SFI_QA_PYTHON" scripts/import_sfi_catalog.py --source-dir /home/ruhaanb622/sfi-foundation/sfi-private-data --apply --database sqlite:////tmp/sfi-phase1-repair-local.db --validate-links --report /tmp/sfi-repair-verified-import-report.json
-PYTHON_DOTENV_DISABLED=1 "$SFI_QA_PYTHON" scripts/import_sfi_catalog.py --source-dir /home/ruhaanb622/sfi-foundation/sfi-private-data --apply --database sqlite:////tmp/sfi-phase1-repair-local.db --report /tmp/sfi-repair-repeat-import-report.json
-PYTHON_DOTENV_DISABLED=1 "$SFI_QA_PYTHON" scripts/import_sfi_catalog.py --source-dir /home/ruhaanb622/sfi-foundation/sfi-private-data --strict --report /tmp/sfi-repair-strict-import-report.json
+PYTHON_DOTENV_DISABLED=1 "$SFI_QA_PYTHON" scripts/import_sfi_catalog.py --source-dir $SFI_PRIVATE_DATA_DIR/sources --apply --database sqlite:////tmp/sfi-phase1-repair-local.db --validate-links --report /tmp/sfi-repair-verified-import-report.json
+PYTHON_DOTENV_DISABLED=1 "$SFI_QA_PYTHON" scripts/import_sfi_catalog.py --source-dir $SFI_PRIVATE_DATA_DIR/sources --apply --database sqlite:////tmp/sfi-phase1-repair-local.db --report /tmp/sfi-repair-repeat-import-report.json
+PYTHON_DOTENV_DISABLED=1 "$SFI_QA_PYTHON" scripts/import_sfi_catalog.py --source-dir $SFI_PRIVATE_DATA_DIR/sources --strict --report /tmp/sfi-repair-strict-import-report.json
 PYTHON_DOTENV_DISABLED=1 "$SFI_QA_PYTHON" /tmp/sfi-repair-mysql-import.py
 ```
 

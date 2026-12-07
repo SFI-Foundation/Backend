@@ -1,3 +1,6 @@
+> Storage paths below were migrated into the backend instance directory. See
+> [current storage and deployment instructions](sfi-instance-storage.md).
+
 # Phase 2D current PDF reconciliation — 2026-12-04
 
 ## Additional recovery and header handoff — December 4, 2026
@@ -49,7 +52,7 @@ The private reports contain one row for **every one of the original 48** and
 one for each of the **remaining 41**, including archive match, official URL and
 availability, expected/actual revision, original reason, action, publication
 status and Jennifer input. Files are outside Git in
-`sfi-private-data/phase2d/header-pdf-review/`:
+`instance/sfi/archives/phase2d/header-pdf-review/`:
 
 - `all-48-reconciliation.html` / `.csv`
 - `remaining-41-unavailable.html` / `.csv`

@@ -1,3 +1,6 @@
+> Storage paths below were migrated into the backend instance directory. See
+> [current storage and deployment instructions](sfi-instance-storage.md).
+
 # Phase 2B: private administrative document imports
 
 This local branch `phase2/document-import-review` starts at main `ee9db26`, which
@@ -33,7 +36,7 @@ source, refuses an existing destination, creates the three tables on the copy an
 copies private local config/credentials. Optional converter arguments are
 `--converter`, `--converter-config`, and `--converter-library-path`. It never
 reseeds or mutates the original database. The current preview uses the prepared
-copy in `~/sfi-foundation/sfi-private-data/phase2b/`; actual records stay in `phase2/`.
+copy in `instance/sfi/archives/phase2b/`; actual records stay in `phase2/`.
 
 Set `imports_enabled: true` and `import_directory` beside the private SQLite DB in
 its restricted local JSON configuration. The existing `enabled: true`, long secret,

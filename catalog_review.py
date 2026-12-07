@@ -12,16 +12,14 @@ import time
 
 import requests
 
+from storage_paths import private_path
 from catalog_links import fetch
 from catalog_import import MAX_FILE
 
 
 class ReviewFetcher:
     def __init__(self, directory, delay=.3, retries=1, ttl=3600):
-        self.directory = Path(directory).expanduser().resolve()
-        if any((p / '.git').is_file() or (p / '.git/HEAD').is_file()
-               for p in (self.directory, *self.directory.parents)):
-            raise ValueError('HTTP evidence must remain outside Git.')
+        self.directory = private_path(directory, directory=True)
         if not 0 <= retries <= 2 or not .1 <= delay <= 5 or not 0 < ttl <= 3600:
             raise ValueError('Invalid bounded review HTTP policy.')
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)

@@ -34,30 +34,30 @@ merging the code does not copy a previously prepared `/tmp` catalog.
 Use the backend's existing Python environment (`pip install -r requirements.txt`
 when preparing a new environment). No external AI/OCR services are used. DOCX
 processing uses standard-library ZIP/XML and PDF processing uses existing
-pdfplumber. Keep sources and detailed reports outside both repositories.
+pdfplumber. Keep sources and detailed reports in the ignored `instance/sfi/sources` and
+`instance/sfi/reports` directories.
 
 From Backend, set the actual source directory. In this workspace it is:
 
 ```bash
-export SFI_PRIVATE_DATA_DIR=/home/ruhaanb622/sfi-foundation/SFI-Backend/instance/sfi-private-data
-python scripts/import_sfi_catalog.py --source-dir "$SFI_PRIVATE_DATA_DIR" \
+export SFI_PRIVATE_DATA_DIR="$PWD/instance/sfi"
+python scripts/import_sfi_catalog.py --source-dir "$SFI_PRIVATE_DATA_DIR/sources" \
   --dry-run --report /tmp/sfi-import-report.json
 ```
 
 Omitting `--apply` always means dry-run. `--source-dir` overrides the environment.
-The default is `instance/sfi-private-data` inside the Backend repository
-(gitignored), regardless of the current directory; relative
-`SFI_PRIVATE_DATA_DIR` values also resolve from the Backend root. `--catalog` optionally supplies a
+The default source directory is `Backend/instance/sfi/sources`, anchored to the backend; use an absolute
+path when invoking from another directory. `--catalog` optionally supplies a
 reviewed legacy JSON catalog for category/alias enrichment. No URL is guessed
 from these legacy filenames.
 
 ```bash
 # Optional public downloads only; no private source text is transmitted.
-python scripts/import_sfi_catalog.py --source-dir "$SFI_PRIVATE_DATA_DIR" \
+python scripts/import_sfi_catalog.py --source-dir "$SFI_PRIVATE_DATA_DIR/sources" \
   --validate-links --report /tmp/sfi-import-with-links.json
 
 # Strict review gate: nonzero for unresolved source/document/category warnings.
-python scripts/import_sfi_catalog.py --source-dir "$SFI_PRIVATE_DATA_DIR" \
+python scripts/import_sfi_catalog.py --source-dir "$SFI_PRIVATE_DATA_DIR/sources" \
   --strict --report /tmp/sfi-strict-report.json
 ```
 
@@ -91,7 +91,7 @@ Prepare an entirely new disposable catalog sandbox:
 ```bash
 python scripts/phase1_local.py --database sqlite:////tmp/sfi-phase1-local.db --prepare
 python scripts/migrate_sfi_catalog.py --database sqlite:////tmp/sfi-phase1-local.db
-python scripts/import_sfi_catalog.py --source-dir "$SFI_PRIVATE_DATA_DIR" \
+python scripts/import_sfi_catalog.py --source-dir "$SFI_PRIVATE_DATA_DIR/sources" \
   --apply --database sqlite:////tmp/sfi-phase1-local.db \
   --validate-links --report /tmp/sfi-applied-report.json
 ```

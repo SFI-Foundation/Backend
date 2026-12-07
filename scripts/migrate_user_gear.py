@@ -4,6 +4,9 @@ import argparse
 from datetime import datetime
 from pathlib import Path
 import sqlite3
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from storage_paths import backend_path
 
 COLUMNS = {
     'source': "VARCHAR(40) DEFAULT 'manual'",
@@ -43,6 +46,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('database', type=Path)
     args = parser.parse_args()
+    args.database = backend_path(args.database)
     if not args.database.is_file():
         parser.error('Database must already exist; no empty database will be created.')
     backup = args.database.with_name(args.database.name + '.' + datetime.utcnow().strftime('%Y%m%dT%H%M%S%f') + '.bak')

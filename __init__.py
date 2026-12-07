@@ -5,14 +5,17 @@ from flask_migrate import Migrate
 from dotenv import load_dotenv
 from security_config import settings
 from sqlalchemy.engine import URL
+from storage_paths import backend_path, configure_storage, provision_default_avatar
 import os
 
 
 # Load environment variables from .env file
-load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
+load_dotenv(backend_path(os.environ.get('SFI_ENV_FILE') or '.env'))
 
 # Setup of key Flask object (app)
+os.umask(0o077)
 app = Flask(__name__)
+storage = configure_storage(app)
 security = settings()
 app.config.update(security)
 
@@ -105,9 +108,9 @@ if DB_ENDPOINT and DB_USERNAME and DB_PASSWORD:
    backupURI = None  # MySQL backup would require a different approach
 else:
    # Development - Use SQLite
-   dbString = 'sqlite:///volumes/'
+   dbString = 'sqlite:///' + str(storage.databases) + '/'
    dbURI = dbString + dbName + '.db'
-   backupURI = dbString + dbName + '_bak.db'
+   backupURI = 'sqlite:///' + str(storage.backups / (dbName + '_bak.db'))
 # Set database configuration in Flask app
 app.config['DB_ENDPOINT'] = DB_ENDPOINT
 app.config['DB_USERNAME'] = DB_USERNAME
@@ -127,6 +130,7 @@ app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # maximum size of uploaded c
 app.config['UPLOAD_EXTENSIONS'] = ['.jpg', '.png', '.gif']  # supported file types
 app.config['UPLOAD_FOLDER'] = os.path.join(app.instance_path, 'uploads')
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+provision_default_avatar(app)
 
 # Data folder for shared file-based storage
 app.config['DATA_FOLDER'] = os.path.join(app.instance_path, 'data')

@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+from storage_paths import StoragePaths
 
 BACKEND_ROOT = Path(__file__).resolve().parent
 
@@ -18,15 +19,11 @@ def specs_path():
                   for name in ("Frontend", "SFI-Frontend")]
     return next((path for path in candidates if path.is_file()), candidates[0]).resolve()
 
-DEFAULT_PRIVATE_DATA_DIR = BACKEND_ROOT / "instance" / "sfi-private-data"
+DEFAULT_PRIVATE_DATA_DIR = StoragePaths.resolve(env={}).root
 
 def private_data_dir():
-    """Private source root: SFI_PRIVATE_DATA_DIR, else instance/sfi-private-data."""
-    value = os.environ.get("SFI_PRIVATE_DATA_DIR", "").strip()
-    if not value:
-        return DEFAULT_PRIVATE_DATA_DIR
-    path = Path(value).expanduser()
-    return (BACKEND_ROOT / path).resolve() if not path.is_absolute() else path.resolve()
+    """Compatibility accessor for the centralized private storage root."""
+    return StoragePaths.resolve().root
 
 def load_specs():
     path = specs_path()

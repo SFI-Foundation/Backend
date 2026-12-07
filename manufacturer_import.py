@@ -15,6 +15,7 @@ from sqlalchemy import select, create_engine, event
 from model.sfi_spec import SfiSpec
 from model.sfi_manufacturer import (Manufacturer, Enrollment, ProductModel,
     Classification, Variation, TestReport, TestEvidence, ProductTest, SourceDocument, SourceRow)
+from storage_paths import database_uri, private_path
 
 
 def digest(value):
@@ -23,22 +24,8 @@ def digest(value):
     return hashlib.sha256(value).hexdigest()
 
 
-def private_path(path, directory=False):
-    path = Path(path).expanduser().resolve()
-    if any((parent / '.git').is_file() or (parent / '.git' / 'HEAD').is_file() for parent in (path, *path.parents)):
-        raise ValueError('Private storage must be outside Git worktrees')
-    if directory:
-        path.mkdir(parents=True, exist_ok=True, mode=0o700)
-    else:
-        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    os.chmod(path if directory else path.parent, 0o700)
-    if path.exists():
-        os.chmod(path, 0o700 if directory else 0o600)
-    return path
-
-
 def private_engine(database):
-    engine = create_engine(database, hide_parameters=True)
+    engine = create_engine(database_uri(database), hide_parameters=True)
     if engine.url.get_backend_name() == 'sqlite':
         @event.listens_for(engine, 'connect')
         def foreign_keys(connection, _):
