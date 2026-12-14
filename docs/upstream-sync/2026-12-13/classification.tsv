@@ -1,0 +1,64 @@
+path	decision	reason	sfi_base_blob	previous_upstream_blob	audited_upstream_blob
+.gitignore	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	7eeec427476d1bf7d74f3559d39b4a2e0a6ed1ee	20f9cc801f34d8c01c187cc71fb3f0be74568a46	400842acf2341ef794eaf505abd5742e230e3941
+README.md	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	0ee77d4209e92accf8be3761225d257b78a872d3	46bda2d3641d233532069f11c927f716a77acd10	a823a002fd8fc36e6df50e12542f19d87c9f546e
+api/access.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	4d954cbee40e46f01483b37adffac4be0c78c700
+api/authorize.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	743e7698ee2ff0f46705f4bf372e06838c028a07	6423b74f0ebeaf6fb1878dd6ae992b5f68575219	b1f095d5ee45a65ee2c35b765926cd0623ba9fa7
+api/data_export_import_api.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	df4c4b2080f582eb9765e2abf4c90bf7cb44e562	be2174ced1da034933b3a36cc2817bc86de07504	2e54df7bba9604fc3f8f4cf9484cab975843fc96
+api/event.http	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	6987dbff62b1253590f48793c1767f1b1fca1cb0
+api/event.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	ab4035df6b3501aecd3d233a3c3a2c4d7a4a38c6
+api/feedback_api.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	d35ceb9538ecf5edd4b974b80b8a722320b22a32	48f4a52593524b0f1dc6d8ff20ba20ea0d63c162	03fc0ee4feda9b195b71c386d05f3b3a4e419e8f
+api/jarvis.http	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	a6267bf2ad97fdd48beef9c60735ded19c5861dd
+api/jarvis_api.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	ecf40fbd8e98a2e1ad3b0c89676a0cba09022e95
+api/jarvis_vision_api.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+api/rate_limit.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	dd494fad484ceb1fe4600b09a68c16ee361d4800
+api/user.py	import-or-adapt	adapt: duplicate signup 409 and stale-cookie logout; token-log removal already present; retain SFI auth and session cleanup	c31c97f7717d92869f5dce6ea899dddde96b7a05	6c22eab900f79f0fd48659e61a385d3d6abddbb4	0f0dd73a8e9b88eeeaef0cfefcb84ffcae6e5989
+backend.log	already-equivalent	SFI already matches the audited upstream endpoint (including absence)	-	d9a999348c0051afdcfb444a1f663e67b5b9af7e	-
+instance/.DS_Store	already-equivalent	SFI already matches the audited upstream endpoint (including absence)	-	d249b91a42c5ed595abae49475bb0fc798886abb	-
+instance/backup/data.json	already-equivalent	SFI already matches the audited upstream endpoint (including absence)	-	12a577d2d1519a8b590291d077ca48c977834e86	-
+main.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	c14610546523360317cf3c385ef2bb4ab04c41df	aab83fc30899df39758442d071e58a9d112251f7	22a2a81d243313a3f9a84249832050c932baa6e1
+model/dataconfigs/README.md	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	b3cf00fbe9c1c31efe53d76daaeebac8f70eb147	f45baf8efd2bba4c605a390b050e8bdbb8a1c501
+model/dataconfigs/event_rules.json	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	73e9c1bd27f99eead44029e5fb2f5cadb0fa7102
+model/dataconfigs/jarvis.json	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	9ceba566249a2e3076dda4c831a002efa46b5049
+model/dataconfigs/permissions.json	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	49c5a98a49eab8bdf3bb5f0daf16b724bf5f897c	937d21c1d7e2e598adf278ca83c4a3a0a76627e5
+model/event.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	3567d226462ebf4448afe2f8b9ccf3d454672b7f
+model/event_backup.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	64262c4ddfd526242da6ff89fc252737598bc420
+model/event_fields.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	487519e9c82890f944244e726d36b06045b90117
+model/event_rules.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	093a31a5350a36bf5e76487aa0c6a20c151c79dd
+model/event_storage.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	ea1c07797eaf86f58c1791da738b1a8eefef0a9a
+model/jarvis.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	57761b4f4bfd83a289d3c42ab5c6442eebfd3332
+model/jarvis/paths.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis/vision/config.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis/vision/depth_service.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis/vision/face_privacy.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis/vision/gesture_analyzer.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis/vision/gesture_controller.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis/vision/jarvis_camera_feed.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis/vision/jarvis_preview.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis/vision/measure_photo.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis/vision/mediapipe_tracker.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis/vision/object_monitor.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis/vision/sam3_process.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+model/jarvis_rules.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	4462380bc78b15ff448723e0426f802f306a5a26
+model/permissions.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	452af7a491587b98dbf3a1a8188a3981faf80add	baceaca4dae9b39a884031dc16def25f675deba9
+model/pfp.py	import-or-adapt	adapt: confine picture paths to owner directory; also validate UID and upload destination; retain instance storage	1dec35c2aff83e6b950aac4343a282323f14cbad	1dec35c2aff83e6b950aac4343a282323f14cbad	59a92d396c37cc53c3ee241787f3b93dabaa02f6
+nginx_flask_8587.conf	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	4c4ba2d182735c246e6d576f9530e8eab2786409	28fb18ca193a93b4a090ea1c27de73fd340b6a50	52d13503138762d017d3d2044c5b300127a00b6e
+requirements-jarvis.txt	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+requirements.txt	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	f08f8d0b1886a732402e56985a24dc7f513b9cf5	24227f59ebb22c63a20563b0d04f4f429bbcdd39	eb8999d03d2b707a6389f84d645beb7fe83c0648
+scripts/README.md	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	049ec81e360d071ad9209e1c2b17f6a3cef87ea6	3018680254182bff4a94e257353db2edca53e704
+scripts/db_migrate-prod2sqlite.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	a25d68c40abae384342a0e3f8160654f91c2fe7d	d8e7527fcdca37ef8c11fa01adbd5e67ccd143f7	6ae038050b8af90c12856b8a6a042d2b1f1e365e
+scripts/db_restore-sqlite2prod.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	988e54025ef0c6a89d93cd63f966b39b40765c9a	2effda99c319ac969fa0725a10261e3a612c5f34	84da8aae5fde3820aff6fded9ba39f5bf92311bd
+scripts/db_utils.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	4a132137f3c62272dcf716092d469f518edb3a65	c4bb4c42d8e0a70f6e7af5abad01a20709a75a43	5d35f2bfb1024545952ebde8dff1cf25401c60bc
+scripts/rbac/rbac_paths.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	140e3b131cf1f484c3082c54b72e19c5e0ee78a7
+scripts/rbac/rbac_probe_fixture.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	26f35f53893c0de3648c7f3910dd8b3cd3a8f384	1f48af31f11086202e5cf41243e658e7e2e2010c
+scripts/rbac/rbac_prober.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	15debb1e38d26f257270cd9aceb84f0f89aa0b28	720b7cba852f263335ad1a421f4f7a48f5a222ff
+scripts/rbac/rbac_reconcile.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	28dcd315cd71667706ab0dd458b252be6e559c49	a10b2559f613def811a8f59a531c4178fa087bb2
+scripts/remove_user.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	e7be5fe6141df022f8527d40ee6c4aa74db5b516	3e0b5b1fdc78edf466d89065c6a7e9df61ac2ba5
+scripts/verify/verify_access.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	29868d512d63b50e6f4295d3bf9820601e372c22
+scripts/verify/verify_events.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	2457abe7d5cd20838e5f15ec5c847532cbde9eeb
+scripts/verify/verify_feedback_access.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	2232ab87206f595c19df078fd7b81a5eb538370d
+scripts/verify/verify_permissions.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	ff52f45ad5c478f4a20c5aabca7b8c5c8d68391c	3c4892839f326eba0d1cbc8355d7ec5f19cacd02
+scripts/verify/verify_rate_limit.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	-	88c9b63898a95684b8daad62e1c262e020063e64
+scripts/verify/verify_rbac_prober.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	300fb2364be9cb26df9d751004bb8275b772f8e2	eaea3332b28a5bbf7f0c4de079eb4384b92ac2e7
+scripts/verify/verify_rbac_reconcile.py	retain-sfi	Classroom/RBAC/events/Jarvis, migration/deployment or template change; preserve SFI APIs, account policy and storage	-	32811dec7b1cb9d82e4ad8f2b48bfd804e6303fb	7bd1e1805785ed230cbdee6810bf1767aa2f468c
+testing/jarvis/unit_object_monitor_report.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-
+testing/jarvis/unit_person_overlap.py	no-net-upstream-change	Intermediate change returned to its previous state; do not replay	-	-	-

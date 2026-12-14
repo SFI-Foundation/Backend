@@ -3,6 +3,24 @@ import os
 from werkzeug.utils import secure_filename
 from __init__ import app
 
+def _pfp_path(user_uid, filename):
+    """Keep each picture directly inside its owner's upload directory.
+
+    Check both path components and resolved paths so stored filenames, UIDs
+    and symlinks cannot redirect reads, writes or deletes to another location.
+    """
+    for component in (user_uid, filename):
+        if (not isinstance(component, str) or not component
+                or component in ('.', '..')
+                or any(char in component for char in ('/', '\\', '\x00', ':'))):
+            return None
+    root = os.path.realpath(app.config['UPLOAD_FOLDER'])
+    user_dir = os.path.join(root, user_uid)
+    path = os.path.realpath(os.path.join(user_dir, filename))
+    if os.path.realpath(user_dir) != user_dir or os.path.dirname(path) != user_dir:
+        return None
+    return path
+
 def pfp_base64_decode(user_id, user_pfp):
     """
     Reads a user's profile picture from the server.
@@ -17,7 +35,9 @@ def pfp_base64_decode(user_id, user_pfp):
     Returns:
     - str: The base64 encoded image if the user has a profile picture; otherwise, None.
     """
-    img_path = os.path.join(app.config['UPLOAD_FOLDER'], user_id, user_pfp)
+    img_path = _pfp_path(user_id, user_pfp)
+    if img_path is None:
+        return None
     try:
         with open(img_path, 'rb') as img_file:
             base64_encoded = base64.b64encode(img_file.read()).decode('utf-8')
@@ -44,10 +64,10 @@ def pfp_base64_upload(base64_image, user_uid):
     try:
         image_data = base64.b64decode(base64_image)
         filename = secure_filename(f'{user_uid}.png')
-        user_dir = os.path.join(app.config['UPLOAD_FOLDER'], user_uid)
-        if not os.path.exists(user_dir):
-            os.makedirs(user_dir)
-        file_path = os.path.join(user_dir, filename)
+        file_path = _pfp_path(user_uid, filename)
+        if file_path is None:
+            return None
+        os.makedirs(os.path.dirname(file_path), exist_ok=True)
         with open(file_path, 'wb') as img_file:
             img_file.write(image_data)
         return filename 
@@ -70,7 +90,9 @@ def pfp_file_delete(user_uid, filename):
     - bool: True if the file was deleted successfully; otherwise, False.
     """
     try:
-        img_path = os.path.join(app.config['UPLOAD_FOLDER'], user_uid, filename)
+        img_path = _pfp_path(user_uid, filename)
+        if img_path is None:
+            return False
         if os.path.exists(img_path):
             os.remove(img_path)
         # Success is when the file does not exist after calling this function

@@ -166,8 +166,7 @@ class UserAPI:
                     # Check if user was actually created in database despite create() returning None
                     db_user = User.query.filter_by(_uid=uid).first()
                     if db_user:
-                        #print(f"User exists in DB but create returned None: {db_user.uid}")
-                        return jsonify(_without_password(db_user.read()))  # Return the user anyway
+                        return {'message': f'User ID {uid} already exists. Log in with it to come back.'}, 409
                     else:
                         return {'message': f'Processed {name}, either a format error or User ID {uid} is duplicate'}, 400
                 
@@ -470,22 +469,14 @@ class UserAPI:
                                 "data": None
                             }, 500
                  
-        @token_required()
         def delete(self):
-            ''' Invalidate the current user's token by setting its expiry to 0 '''
-            current_user = g.current_user
+            '''Clear the login cookie and Flask session, including stale logins.'''
             try:
-                # Generate a token with practically 0 age
-                token = jwt.encode(
-                    {"_uid": current_user._uid, 
-                     "exp": datetime.now(timezone.utc)},
-                    current_app.config["SECRET_KEY"],
-                    algorithm="HS256"
-                )
-                # You might want to log this action or take additional steps here
-                
-                # Prepare a response indicating the token has been invalidated
+                # Expiry clears an HttpOnly cookie even when its token cannot
+                # authenticate. Signing another token is unnecessary.
+                token = ''
                 resp = Response("Token invalidated successfully")
+                resp.headers['Cache-Control'] = 'no-store'
                 is_production = current_app.config.get('IS_PRODUCTION', False)
                 if is_production:
                     resp.set_cookie(
@@ -737,7 +728,7 @@ class UserAPI:
                     # Check if user was actually created in database
                     db_user = User.query.filter_by(_uid=uid).first()
                     if db_user:
-                        return jsonify(_without_password(db_user.read()))
+                        return {'message': f'User ID {uid} already exists. Log in with it to come back.'}, 409
                     else:
                         return {'message': f'Failed to create guest account for {uid}, username may already exist'}, 400
 
