@@ -101,6 +101,34 @@ services use ports 4500/8605, development mode and the existing isolated databas
 Startup never creates/reseeds a manufacturer database. It creates only private
 runtime directories. No separate external private-data directory is required.
 
+From the sibling Frontend checkout, `make manufacturer-preview` starts this
+same pair; `make manufacturer-preview-status` inspects it and
+`make manufacturer-preview-restart` restarts it. Use the frontend branch that
+provides these targets. With a differently named backend checkout, pass
+`MANUFACTURER_PREVIEW_BACKEND=/absolute/path/to/Backend`. Export
+`SFI_PRIVATE_DATA_DIR=/absolute/private/storage` first when the prepared database
+and configuration live outside the backend's default instance directory. Use
+the same storage root for status, start and restart.
+
+The backend entrypoint for this preview is `scripts/manufacturer_local.py`,
+which loads the existing `manufacturer-preview.db` and `local-preview.json`.
+`python main.py` serves the public application and does not register these
+private routes. Starting it against `user_management.db` cannot supply
+manufacturer records. The paired launcher selects the private entrypoint;
+changing only the frontend flags is insufficient.
+
+After startup, open
+<http://localhost:4500/sfi-manufacturer-management/> for the five workspace
+cards. `/sfi-manufacturer-records/` is the dashboard opened by the first card.
+If either page returns 404, confirm the frontend command includes
+`_config.yml,_config.phase2f-local.yml` and `JEKYLL_ENV=development`.
+If the page loads but the menu stays hidden, sign in again and confirm the
+profile response reports `manufacturer_access.staff: true`. An Admin label
+alone does not establish the configured staff allowlist. Inspect the selected
+backend entrypoint, private database and configuration before changing access.
+Keep feature flags, staff allowlists and secrets in the existing private local
+configuration; leave production defaults disabled.
+
 ## Containers and production provisioning
 
 Compose mounts the named volume `sfi_backend_instance` at `/app/instance`.

@@ -441,6 +441,13 @@ Interactive synthetic-data servers and role selectors are retired. Synthetic
 accounts and documents are used exclusively by isolated automated tests. Use the
 managed private administrative preview for reviewing actual manufacturer records.
 
+For Manufacturer Records, start the paired private preview described in
+[Local preview](docs/sfi-instance-storage.md#local-preview). `python main.py`
+starts the public application; it does not register the private manufacturer
+APIs. The five-card entry page is
+<http://localhost:4500/sfi-manufacturer-management/>. The Manufacturer Records
+menu link appears after signing in as configured, authorized staff.
+
 Phase 2B private staged Word upload, review, transaction and history:
 [Administrative document imports](docs/sfi-phase2b-document-imports.md).
 
