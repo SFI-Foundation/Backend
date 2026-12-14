@@ -12,6 +12,7 @@ upstream commits: two paths are adapted, three already match the endpoint,
 RBAC, events, Jarvis, generic migrations and deployment changes are not added.
 SFI authorization, schemas, private instance storage and production secret
 validation remain authoritative.
+An absent blob in the inventory is shown as `-`.
 
 ## Changes
 
@@ -51,6 +52,9 @@ synthetic and disposable. No customer data or production service is used.
 - The existing broader upstream guard suite imports `main`, which depends
   on POSIX `fcntl`; it cannot be run directly on this Windows host.
 - `git diff --check` passes.
+
+The [Ubuntu check](https://github.com/SFI-Foundation/Backend/actions/runs/49181798551)
+passed all 21 cases across the three suites, including the symlink case.
 
 The read-only `.github/workflows/sfi-account-checks.yml` runs the new suite
 (including the symlink case), the existing upstream guard suite and public
