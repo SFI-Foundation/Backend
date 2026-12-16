@@ -29,12 +29,16 @@ class BoardReviewSandboxTests(unittest.TestCase):
             self.assertEqual(response.json['status'], 'ok')
             self.assertEqual(response.headers['Cache-Control'], 'no-store')
 
-            db.session.add(SfiCatalogEntry(spec_number='16.1', payload='private-invalid-metadata'))
-            db.session.commit()
-            response = client.get('/api/sfi/health')
-            self.assertEqual(response.status_code, 503)
-            self.assertNotIn('private-invalid-metadata', response.get_data(as_text=True))
-            self.assertEqual(SfiCatalogEntry.query.one().payload, 'private-invalid-metadata')
+            entry = SfiCatalogEntry(spec_number='16.1', payload='{}')
+            db.session.add(entry)
+            for payload in ('private-invalid-metadata', '[]', 'null'):
+                entry.payload = payload
+                db.session.commit()
+                response = client.get('/api/sfi/health')
+                self.assertEqual(response.status_code, 503)
+                self.assertEqual(response.json['code'], 'catalog_unavailable')
+                self.assertNotIn('private-invalid-metadata', response.get_data(as_text=True))
+                self.assertEqual(SfiCatalogEntry.query.one().payload, payload)
             db.session.remove()
             db.drop_all()
 

@@ -60,7 +60,7 @@ def create_app(database):
         payload = {'status': 'ok', 'mode': 'isolated-local-catalog'}
         try:
             canonical_specs()
-        except (CatalogNotInitialized, SQLAlchemyError, ValueError, TypeError):
+        except (CatalogNotInitialized, SQLAlchemyError, ValueError, TypeError, AttributeError, KeyError):
             db.session.rollback()
             status = 503
             payload.update(status='unavailable', code='catalog_unavailable')
