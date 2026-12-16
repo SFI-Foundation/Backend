@@ -10,8 +10,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from flask import Flask, g, jsonify
 from flask_login import LoginManager
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError
 
 from __init__ import add_cors_headers, db, validate_cors_origin
 from api.authorize import auth_required
@@ -19,6 +20,7 @@ from api.auth_utils import is_admin
 from api.sfi_spec import sfi_spec_api
 from api.sfi_profile import sfi_profile_api
 from api.sfi_settings import sfi_settings_api
+from catalog import CatalogNotInitialized, canonical_specs
 from model.group import SfiGroup  # noqa: F401 -- register account group relationships
 from model.persona import Persona, UserPersona  # noqa: F401 -- register ORM relationship targets
 from model.sfi_spec import SfiSpec, SfiSpecChunk
@@ -52,9 +54,20 @@ def create_app(database):
 
     @app.get('/api/sfi/health')
     def health():
-        with app.app_context():
-            db.session.execute(text('SELECT 1'))
-        return {'status': 'ok', 'mode': 'isolated-local-catalog'}
+        # A connection alone can be healthy while search fails because the
+        # selected catalog is empty, unmigrated or contains invalid metadata.
+        status = 200
+        payload = {'status': 'ok', 'mode': 'isolated-local-catalog'}
+        try:
+            canonical_specs()
+        except (CatalogNotInitialized, SQLAlchemyError, ValueError, TypeError, AttributeError, KeyError):
+            db.session.rollback()
+            status = 503
+            payload.update(status='unavailable', code='catalog_unavailable')
+        response = jsonify(payload)
+        response.status_code = status
+        response.headers['Cache-Control'] = 'no-store'
+        return response
 
     @app.get('/api/id')
     @auth_required()
