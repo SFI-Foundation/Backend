@@ -448,6 +448,16 @@ APIs. The five-card entry page is
 <http://localhost:4500/sfi-manufacturer-management/>. The Manufacturer Records
 menu link appears after signing in as configured, authorized staff.
 
+Before a local review, check `http://localhost:8605/api/sfi/health`. The local
+catalog and private manufacturer servers return HTTP 200 only when the selected
+catalog can be read through the same path used by search. An empty, unmigrated,
+unavailable or malformed catalog returns HTTP 503 with `catalog_unavailable`.
+The check never creates tables, seeds records or repairs data, and its response
+is not cached. If it fails, verify the selected database and follow the
+[catalog recovery guide](docs/sfi-empty-catalog-recovery.md) before the demo.
+This checks catalog readiness; verify staff sign-in and Manufacturer Records
+separately through the paired frontend.
+
 Phase 2B private staged Word upload, review, transaction and history:
 [Administrative document imports](docs/sfi-phase2b-document-imports.md).
 
