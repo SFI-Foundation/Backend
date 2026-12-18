@@ -107,6 +107,11 @@ app.register_blueprint(post_api)  # Register the social media post API
 app.register_blueprint(snapshot_proxy)  # Register the snapshot proxy API
 app.register_blueprint(titanic_api)  # Register the Titanic ML API
 app.register_blueprint(sfi_spec_api)  # Register the SFI spec search API
+# Explicit enablement only after additive migration and approved publication policy.
+app.config['SFI_MANUFACTURER_DIRECTORY'] = os.environ.get('SFI_MANUFACTURER_DIRECTORY', 'false').lower() == 'true'
+if app.config['SFI_MANUFACTURER_DIRECTORY']:
+    from api.sfi_manufacturer_directory import directory_api
+    app.register_blueprint(directory_api)
 app.register_blueprint(sfi_classifier_api)  # Register the SFI ML classifier API
 app.register_blueprint(sfi_chat_api)  # Register the SFI chatbot API
 app.register_blueprint(user_gear_api)  # Register the user gear tracking API

@@ -19,7 +19,7 @@ from storage_paths import StoragePaths, backend_path
 def create_app(database, configuration):
     if os.environ.get('IS_PRODUCTION','false').lower() != 'false':
         raise ValueError('Private manufacturer preview is forbidden in production')
-    app=catalog_app(database)
+    app=catalog_app(database, directory_enabled=configuration.get('directory_enabled') is True)
     if configuration.get('enabled') is not True:
         raise ValueError('Explicit private local enablement required')
     disabled = configuration.get('disabled_login_uids', [])
@@ -37,10 +37,19 @@ def create_app(database, configuration):
     app.login_manager.user_loader(lambda uid: db.session.get(User,int(uid)))
     from sqlalchemy import event
     with app.app_context():
-        @event.listens_for(db.engine, 'connect')
-        def foreign_keys(connection, _):
-            connection.execute('PRAGMA foreign_keys=ON')
+        if db.engine.dialect.name == 'sqlite':
+            @event.listens_for(db.engine, 'connect')
+            def foreign_keys(connection, _):
+                connection.execute('PRAGMA foreign_keys=ON')
     app.register_blueprint(manufacturer_api)
+    if configuration.get('directory_enabled') is True:
+        from api.sfi_directory_admin import directory_admin_api
+        app.config.update(SFI_MANUFACTURER_DIRECTORY=True, SFI_MANUFACTURER_DIRECTORY_ADMIN=True)
+        with app.app_context():
+            db.engine.hide_parameters = True
+        app.register_blueprint(directory_admin_api)
+        if configuration.get('synthetic_directory') is True:
+            app.config['SFI_SYNTHETIC_DIRECTORY_PREVIEW'] = True
     if configuration.get('record_management_enabled') is True:
         if configuration.get('accounts_enabled') is not True or configuration.get('imports_enabled') is not True:
             raise ValueError('Record management requires the existing private account and import configuration')

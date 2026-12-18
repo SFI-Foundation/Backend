@@ -80,7 +80,8 @@ def transaction():
 
 
 def owned(session,identifier):
-    stage=session.scalar(select(ImportStage).where(ImportStage.id==identifier,ImportStage.owner_id==g.current_user.id).with_for_update())
+    stage=session.scalar(select(ImportStage).where(ImportStage.id==identifier,ImportStage.owner_id==g.current_user.id,
+        ImportStage.storage_name!='directory-v1').with_for_update())
     return stage
 
 
@@ -148,7 +149,7 @@ def history():
     if not isinstance(q,str) or len(q)>200 or status not in ('','uploaded','processing','review','failed','committed','cancelled','discarded') or type(offset) is not int or not 0<=offset<=100000:
         return {'message':'Invalid history search.'},400
     with Session(db.engine) as session:
-        query=select(ImportStage).where(ImportStage.owner_id==g.current_user.id)
+        query=select(ImportStage).where(ImportStage.owner_id==g.current_user.id,ImportStage.storage_name!='directory-v1')
         if q:query=query.where(ImportStage.filename.ilike('%'+q.replace('%','\\%').replace('_','\\_')+'%',escape='\\'))
         if status:query=query.where(ImportStage.status==status)
         total=session.scalar(select(func.count()).select_from(query.subquery()))

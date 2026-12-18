@@ -11,7 +11,7 @@ import re
 import subprocess
 from datetime import datetime
 from bs4 import BeautifulSoup
-from sqlalchemy import select, create_engine, event
+from sqlalchemy import select, create_engine, event, cast, LargeBinary
 from model.sfi_spec import SfiSpec
 from model.sfi_manufacturer import (Manufacturer, Enrollment, ProductModel,
     Classification, Variation, TestReport, TestEvidence, ProductTest, SourceDocument, SourceRow)
@@ -111,7 +111,11 @@ def date_value(raw):
 
 
 def get_or_add(session, cls, keys, **values):
-    obj = session.scalar(select(cls).filter_by(**keys))
+    statement = select(cls).filter_by(**{k:v for k,v in keys.items() if k!='source_value'})
+    if 'source_value' in keys:
+        # Match full bytes, including case/trailing spaces, on MySQL as on SQLite.
+        statement = statement.where(cast(cls.source_value, LargeBinary) == keys['source_value'].encode('utf-8'))
+    obj = session.scalar(statement)
     if obj is None:
         obj = cls(**keys, **values)
         session.add(obj)

@@ -4,6 +4,9 @@ Separate from UserGear/racer recertification. No seed data or startup DDL.
 """
 from datetime import datetime, timezone
 from __init__ import db
+from sqlalchemy import Index, cast, func, String
+from sqlalchemy.dialects.mysql import BINARY
+from sqlalchemy.sql.elements import Grouping
 
 
 def now():
@@ -20,6 +23,14 @@ class Manufacturer(Stamped, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.Text, nullable=False)
     identity = db.Column(db.String(64), unique=True, nullable=False)
+    # Separate stable directory identity and explicitly reviewed public profile.
+    # Legacy private identity/name/contact data never become public by inference.
+    directory_id = db.Column(db.String(64), nullable=True, unique=True)
+    directory_status = db.Column(db.String(32), nullable=False, default='unknown', server_default='unknown')
+    directory_visible = db.Column(db.Boolean, nullable=False, default=False, server_default='0')
+    directory_profile = db.Column(db.JSON, nullable=True)
+    # Unclassified legacy/copy-without-metadata records fail closed in public reads.
+    directory_provenance = db.Column(db.String(16), nullable=False, default='unclassified', server_default='unclassified')
 
 
 class Enrollment(Stamped, db.Model):
@@ -29,6 +40,8 @@ class Enrollment(Stamped, db.Model):
     specification = db.Column(db.String(32), nullable=False)
     catalog_spec_id = db.Column(db.Integer, db.ForeignKey('sfi_specs.id'))
     status = db.Column(db.String(32), default='unconfirmed', nullable=False)
+    directory_status = db.Column(db.String(32), nullable=False, default='unknown', server_default='unknown')
+    directory_visible = db.Column(db.Boolean, nullable=False, default=False, server_default='0')
     __table_args__ = (db.UniqueConstraint('manufacturer_id', 'specification'),)
 
 
@@ -49,7 +62,11 @@ class Classification(Stamped, db.Model):
     product_id = db.Column(db.Integer, db.ForeignKey('sfi_manufacturer_products.id'), nullable=False)
     source_value = db.Column(db.Text, nullable=False)
     state = db.Column(db.String(32), default='source_stated', nullable=False)
-    __table_args__ = (db.UniqueConstraint('product_id', 'source_value'),)
+    __table_args__ = (
+        db.UniqueConstraint('product_id', 'source_value').ddl_if(dialect='sqlite'),
+        Index('uq_sfi_classification_full_value', 'product_id',
+              Grouping(cast(func.sha2(cast(source_value, BINARY()), 256), String(64))), unique=True).ddl_if(dialect='mysql'),
+    )
 
 
 class Variation(Stamped, db.Model):
@@ -58,7 +75,11 @@ class Variation(Stamped, db.Model):
     product_id = db.Column(db.Integer, db.ForeignKey('sfi_manufacturer_products.id'), nullable=False)
     kind = db.Column(db.String(32), nullable=False)
     source_value = db.Column(db.Text, nullable=False)
-    __table_args__ = (db.UniqueConstraint('product_id', 'kind', 'source_value'),)
+    __table_args__ = (
+        db.UniqueConstraint('product_id', 'kind', 'source_value').ddl_if(dialect='sqlite'),
+        Index('uq_sfi_variation_full_value', 'product_id', 'kind',
+              Grouping(cast(func.sha2(cast(source_value, BINARY()), 256), String(64))), unique=True).ddl_if(dialect='mysql'),
+    )
 
 
 class TestReport(Stamped, db.Model):

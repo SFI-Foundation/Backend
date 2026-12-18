@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "manufacturers": [
+    {
+      "manufacturer_id": "fictional-directory-alpha",
+      "name": "FICTIONAL TEST ONLY Alpha Workshop",
+      "status": "approved",
+      "profile": {
+        "display_name": "FICTIONAL TEST ONLY Alpha Workshop",
+        "website": "https://alpha.example.invalid"
+      },
+      "specifications": [
+        {
+          "specification": "SFI Spec 1.1",
+          "status": "approved"
+        },
+        {
+          "specification": "16.1",
+          "status": "approved"
+        },
+        {
+          "specification": "3.2A",
+          "status": "pending"
+        }
+      ],
+      "provenance": "synthetic"
+    },
+    {
+      "manufacturer_id": "fictional-directory-beta",
+      "name": "FICTIONAL TEST ONLY Beta Workshop",
+      "status": "approved",
+      "specifications": [
+        {
+          "specification": "1.1",
+          "status": "approved"
+        }
+      ],
+      "provenance": "synthetic"
+    },
+    {
+      "manufacturer_id": "fictional-directory-empty",
+      "name": "FICTIONAL TEST ONLY Empty Workshop",
+      "status": "approved",
+      "specifications": [],
+      "provenance": "synthetic"
+    },
+    {
+      "manufacturer_id": "fictional-directory-pending",
+      "name": "FICTIONAL TEST ONLY Pending Workshop",
+      "status": "pending",
+      "specifications": [
+        {
+          "specification": "1.1",
+          "status": "approved"
+        }
+      ],
+      "provenance": "synthetic"
+    },
+    {
+      "manufacturer_id": "fictional-directory-hold",
+      "name": "FICTIONAL TEST ONLY Hold Workshop",
+      "status": "on-hold",
+      "specifications": [
+        {
+          "specification": "1.1",
+          "status": "approved"
+        }
+      ],
+      "provenance": "synthetic"
+    },
+    {
+      "manufacturer_id": "fictional-directory-removed",
+      "name": "FICTIONAL TEST ONLY Removed Workshop",
+      "status": "removed",
+      "specifications": [],
+      "provenance": "synthetic"
+    }
+  ]
+}
