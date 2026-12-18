@@ -29,7 +29,7 @@ from model.user_gear import UserGear  # noqa: F401 -- register account gear rela
 from storage_paths import BACKEND_ROOT, configure_storage
 
 
-def create_app(database):
+def create_app(database, *, directory_enabled=False):
     app = Flask('sfi-phase1-local', root_path=str(BACKEND_ROOT), instance_path=str(BACKEND_ROOT / 'instance'))
     configure_storage(app)
     app.config.update(
@@ -47,6 +47,10 @@ def create_app(database):
 
     app.after_request(add_cors_headers)
     app.register_blueprint(sfi_spec_api)
+    if directory_enabled:
+        from api.sfi_manufacturer_directory import directory_api
+        app.config['SFI_MANUFACTURER_DIRECTORY'] = True
+        app.register_blueprint(directory_api)
     # The shared public layout checks these real authenticated routes. Guests
     # must receive 401, not a misleading missing-service (404) error banner.
     app.register_blueprint(sfi_profile_api)
@@ -58,6 +62,8 @@ def create_app(database):
         # selected catalog is empty, unmigrated or contains invalid metadata.
         status = 200
         payload = {'status': 'ok', 'mode': 'isolated-local-catalog'}
+        if app.config.get('SFI_SYNTHETIC_DIRECTORY_PREVIEW') is True:
+            payload.update(mode='isolated-fictional-directory', synthetic=True)
         try:
             canonical_specs()
         except (CatalogNotInitialized, SQLAlchemyError, ValueError, TypeError, AttributeError, KeyError):

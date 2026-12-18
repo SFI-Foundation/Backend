@@ -1,0 +1,5 @@
+manufacturer_id,name,status,display_name,website,specification,relationship_status,provenance
+fictional-directory-alpha,FICTIONAL TEST ONLY Alpha Workshop,approved,FICTIONAL TEST ONLY Alpha Workshop,https://alpha.example.invalid,SFI Spec 1.1,approved,synthetic
+fictional-directory-alpha,FICTIONAL TEST ONLY Alpha Workshop,approved,FICTIONAL TEST ONLY Alpha Workshop,https://alpha.example.invalid,16.1,approved,synthetic
+fictional-directory-beta,FICTIONAL TEST ONLY Beta Workshop,pending,,,1.1,pending,synthetic
+fictional-directory-empty,FICTIONAL TEST ONLY Empty Workshop,unknown,,,,,synthetic
