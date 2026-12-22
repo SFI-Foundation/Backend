@@ -14,7 +14,7 @@ from model.sfi_manufacturer import now
 from model.sfi_expiration import ReminderPolicy, NotificationPreference, NotificationRecipient, Notification, NotificationEvent
 from record_management import EditError
 from expiration_tracking import (STATES, ACTIVE, report_rows, local_today, validate_policy, recipient_options,
-    notice_payload, event, render_template)
+    notice_payload, event, render_template, current_identities, reconcile)
 
 expiration_api=Blueprint('sfi_expiration',__name__,url_prefix='/api/sfi/private/expirations')
 
@@ -63,7 +63,7 @@ def filtered_reports(session,filters,mid=None):
     allowed={'manufacturer_id','program','query','start','end','status','offset'}
     if not isinstance(filters,dict) or set(filters)-allowed:raise EditError('Invalid expiration filters.','fields',400)
     query=filters.get('query','');program=filters.get('program','');status=filters.get('status','');offset=filters.get('offset',0)
-    if not isinstance(query,str) or len(query)>200 or not isinstance(program,str) or len(program)>32 or status not in ('','upcoming','today','elapsed','needs_review','missing','archived','superseded','future') or type(offset) is not int or not 0<=offset<=100000:
+    if not isinstance(query,str) or len(query)>200 or not isinstance(program,str) or len(program)>32 or status not in ('','upcoming','today','elapsed','needs_review','missing','archived','superseded','future','held','removed') or type(offset) is not int or not 0<=offset<=100000:
         raise EditError('Invalid expiration filters.','fields',400)
     manufacturer=filters.get('manufacturer_id')
     if manufacturer is not None and (type(manufacturer) is not int or manufacturer<1):raise EditError('Invalid manufacturer.')
@@ -77,6 +77,8 @@ def filtered_reports(session,filters,mid=None):
             except ValueError:raise EditError('Invalid date range.') from None
     if limits.get('start','')>limits.get('end','9999-12-31'):raise EditError('End date must follow start date.')
     policy=session.get(ReminderPolicy,1);today=local_today(policy.configuration)
+    if mid is not None and manufacturer is not None and manufacturer!=mid:
+        raise EditError('Manufacturer not found.','not_found',404)
     rows=report_rows(session,today,manufacturer_id=mid)
     manufacturers={r['manufacturer_id']:r['manufacturer'] for r in rows}
     programs=sorted({p for r in rows for p in r['specifications']})
@@ -90,7 +92,14 @@ def filtered_reports(session,filters,mid=None):
     rows.sort(key=lambda r:(min((t['expiration'] for t in r['dates'] if t['expiration']),default='9999-12-31'),r['id']))
     return dict(as_of=today.isoformat(),timezone=policy.configuration['timezone'],summary=summary,total=len(rows),offset=offset,limit=50,
         reports=rows[offset:offset+50],manufacturers=[dict(id=k,name=v) for k,v in manufacturers.items()],programs=programs,
-        live_delivery=False,policy_provisional=True)
+        live_delivery=False,policy_provisional=True,planning_mode='private_preview_only',policy_approved=False)
+
+
+def notice_view(s,n,identities,portal=False):
+    data=notice_payload(n,portal,identities)
+    if not portal:
+        data['review_revision']=s.scalar(select(func.max(NotificationEvent.id)).where(NotificationEvent.notification_id==n.id)) or 0
+    return data
 
 
 @expiration_api.get('')
@@ -110,7 +119,8 @@ def search():
 def policy():
     with Session(db.engine) as s:
         p=s.get(ReminderPolicy,1)
-        return dict(revision=p.revision,configuration=p.configuration,live_delivery=False,policy_provisional=True)
+        return dict(revision=p.revision,configuration=p.configuration,live_delivery=False,policy_provisional=True,
+                    planning_mode='private_preview_only',policy_approved=False)
 
 
 @expiration_api.put('/policy')
@@ -169,16 +179,65 @@ def verify_recipient(user_id):
 @expiration_api.post('/notifications/search')
 @staff_only
 def notifications():
-    b=body(('state','manufacturer_id','query','offset'))
+    b=request.get_json(silent=True)
+    required={'state','manufacturer_id','query','offset'}
+    if not isinstance(b,dict) or not required<=set(b) or set(b)-required-{'program','start','end','review_status'}:
+        raise EditError('Invalid notification filters.','fields',400)
     if b['state'] not in ('',*STATES) or not isinstance(b['query'],str) or len(b['query'])>200 or type(b['offset']) is not int or not 0<=b['offset']<=100000 or (b['manufacturer_id'] is not None and (type(b['manufacturer_id']) is not int or b['manufacturer_id']<1)):
         raise EditError('Invalid notification filters.','fields',400)
+    program=b.get('program','');review=b.get('review_status','');limits={}
+    if not isinstance(program,str) or len(program)>32 or review not in ('','unreviewed','approved','rejected','cancelled','stale'):
+        raise EditError('Invalid notification filters.','fields',400)
+    for field in ('start','end'):
+        raw=b.get(field,'')
+        if raw:
+            try:
+                if not isinstance(raw,str) or len(raw)!=10:raise ValueError()
+                limits[field]=date.fromisoformat(raw).isoformat()
+            except ValueError:raise EditError('Invalid date range.') from None
+    if limits.get('start','')>limits.get('end','9999-12-31'):raise EditError('End date must follow start date.')
     with Session(db.engine) as s:
+        identities=current_identities(s)
         statement=select(Notification)
         if b['state']:statement=statement.where(Notification.state==b['state'])
         if b['manufacturer_id'] is not None:statement=statement.where(Notification.manufacturer_id==b['manufacturer_id'])
-        rows=[notice_payload(n) for n in s.scalars(statement.order_by(Notification.scheduled_date,Notification.id))]
+        rows=[notice_view(s,n,identities) for n in s.scalars(statement.order_by(Notification.scheduled_date,Notification.id))]
         if b['query']:rows=[r for r in rows if b['query'].casefold() in ' '.join(str(v) for v in r.values()).casefold()]
+        if program:rows=[r for r in rows if program in r['specification'].split(', ')]
+        if review:rows=[r for r in rows if r['review_status']==review]
+        if limits:rows=[r for r in rows if limits.get('start','0001-01-01')<=r['expiration']<=limits.get('end','9999-12-31')]
         return dict(items=rows[b['offset']:b['offset']+50],total=len(rows),offset=b['offset'],live_delivery=False)
+
+
+@expiration_api.post('/notifications/<int:identifier>/decision')
+@staff_only
+def decision(identifier):
+    b=body(('identity','review_revision','action','reason','override'));why=reason(b['reason'])
+    if b['action'] not in ('approve','reject') or type(b['override']) is not bool:
+        raise EditError('Choose approval or rejection with an explicit override choice.')
+    with transaction() as s:
+        n=s.get(Notification,identifier,with_for_update=True)
+        if not n:raise EditError('Notification not found.','not_found',404)
+        identities=current_identities(s);current=notice_view(s,n,identities)
+        if n.identity!=b['identity'] or type(b['review_revision']) is not int or current['review_revision']!=b['review_revision'] or current['stale']:
+            raise EditError('Preview changed. Generate and review the current preview.','conflict',409)
+        if n.state not in ('pending_review','delivery_disabled'):
+            raise EditError('This preview has already been reviewed or cancelled.','conflict',409)
+        if b['action']=='approve':
+            options=recipient_options(s,n.manufacturer_id)
+            recipient=next((v for v in options if v['user_id']==n.recipient_id),None)
+            if not recipient or not recipient['verified'] or not recipient['opted_in']:
+                raise EditError('Current recipient verification and explicit consent are required.','consent',409)
+            if not all(t['confirmed'] for t in n.snapshot['tests']) and not b['override']:
+                raise EditError('Resolve date verification or record a reasoned staff override.','date_confirmation',409)
+            target='scheduled';code='staff_override' if b['override'] else 'staff_approved'
+        else:
+            if b['override']:raise EditError('Overrides apply only to approval.')
+            target='cancelled';code='staff_rejected'
+        before={'state':n.state};n.state=target;n.reason=code;n.updated_at=now()
+        event(s,'approved' if target=='scheduled' else 'rejected',before,
+              dict(state=target,override=b['override'],preview_only=True,policy_approved=False),why,g.current_user.id,n)
+    return {'saved':True,'live_delivery':False,'policy_approved':False,'preview_only':True}
 
 
 @expiration_api.post('/notifications/<int:identifier>/cancel')
@@ -210,7 +269,9 @@ def preview(identifier):
     with Session(db.engine) as s:
         n=s.get(Notification,identifier)
         if not n:raise EditError('Notification not found.','not_found',404)
-        return {**render_template(n,s.get(ReminderPolicy,1).configuration,b['language']), 'live_delivery':False}
+        identities=current_identities(s)
+        return {**render_template(n,s.get(ReminderPolicy,1).configuration,b['language']),
+                **notice_view(s,n,identities),'live_delivery':False}
 
 
 @expiration_api.get('/portal')
@@ -219,11 +280,18 @@ def portal():
     with Session(db.engine) as s:
         pref=s.get(NotificationPreference,(g.manufacturer_id,g.current_user.id))
         policy=s.get(ReminderPolicy,1)
+        identities=current_identities(s)
         data=filtered_reports(s,{},g.manufacturer_id)
         # Other users' recipient addresses and notification choices never enter this projection.
         return {**data,'preference':dict(enabled=bool(pref and pref.enabled),revision=pref.revision if pref else 0),
             'intervals':policy.configuration['intervals'],
-            'notifications':[notice_payload(n,True) for n in s.scalars(select(Notification).where(Notification.manufacturer_id==g.manufacturer_id,Notification.recipient_id==g.current_user.id).order_by(Notification.id.desc()).limit(100))]}
+            'notifications':[notice_view(s,n,identities,True) for n in s.scalars(select(Notification).where(Notification.manufacturer_id==g.manufacturer_id,Notification.recipient_id==g.current_user.id).order_by(Notification.id.desc()).limit(100))]}
+
+
+@expiration_api.post('/portal/search')
+@approved
+def portal_search():
+    with Session(db.engine) as s:return filtered_reports(s,request.get_json(silent=True),g.manufacturer_id)
 
 
 @expiration_api.patch('/portal/preferences')

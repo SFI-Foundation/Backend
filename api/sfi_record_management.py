@@ -113,6 +113,21 @@ def check_revision(s,kind,obj,b):
         raise EditError('Review and confirm all affected products before saving.','affected_products',422)
 
 
+@management_api.patch('/reports/<key>/certification')
+@staff_only
+def certification(key):
+    """Extend private report metadata; original extracted dates remain unchanged."""
+    from certification_deadlines import validate_facts
+    b=payload();facts=validate_facts(b['values'])
+    with transaction() as s:
+        obj=get(s,'reports',key);lock_owner(s,obj.manufacturer_id);obj=get(s,'reports',key,True)
+        check_revision(s,'reports',obj,b)
+        if archived(s,'reports',obj):raise EditError('Restore archived records first.','archived',409)
+        before=image(s,'reports',obj)
+        audit(s,'reports',obj,before,'update',b['reason'],g.current_user.id,{'certification':facts})
+        return detail(s,'reports',obj)
+
+
 @management_api.patch('/<kind>/<key>')
 @staff_only
 def update(kind,key):
