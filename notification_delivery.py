@@ -51,11 +51,12 @@ def dispatch_isolated(session, transport, configuration):
     if session.info.get('reminder_policy_locked') is not True or session.info.get('isolated_notification_test') is not True or type(transport) is not IsolatedTestTransport or not disposable:
         raise ValueError('Dispatch is confined to an explicit disposable test database and in-memory transport')
     from model.sfi_expiration import ReminderPolicy
-    session.scalar(select(ReminderPolicy).where(ReminderPolicy.id==1).with_for_update())
+    policy=session.scalar(select(ReminderPolicy).where(ReminderPolicy.id==1).with_for_update())
+    configuration=policy.configuration
     reconcile(session)
     active={r['id'] for r in report_rows(session) if r['lifecycle']=='active'}
     count=0
-    for n in session.scalars(select(Notification).where(Notification.state=='delivery_disabled').with_for_update()):
+    for n in session.scalars(select(Notification).where(Notification.state=='scheduled').with_for_update()):
         if n.report_id not in active or n.scheduled_date>local_today(configuration):continue
         # A scheduler run must already have reconciled source, access and preference changes.
         options=recipient_options(session,n.manufacturer_id)

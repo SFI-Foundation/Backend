@@ -195,6 +195,12 @@ class ExpirationTests(unittest.TestCase):
         with self.app.app_context(),transaction() as s:
             for t in s.scalars(select(TestEvidence)):
                 t.expiration_date=date(2027,1,31);t.date_state='confirmed'
+        # Capture-only dispatch now also requires an explicit staff review.
+        for n in self.notices():
+            if n['recipient_id']==self.ids['alice'] and n['state']=='delivery_disabled':
+                self.assertEqual(self.staff.post(BASE+f"/notifications/{n['id']}/decision",json=dict(
+                    identity=n['identity'],review_revision=n['review_revision'],action='approve',
+                    reason='Synthetic capture-only approval',override=False),headers=HEAD).status_code,200)
         transport=IsolatedTestTransport()
         with patch('expiration_tracking.local_today',return_value=date(2026,1,1)),patch('notification_delivery.local_today',return_value=date(2026,1,1)),self.app.app_context(),transaction() as s:
             s.info['isolated_notification_test']=True
@@ -212,6 +218,11 @@ class ExpirationTests(unittest.TestCase):
         # A policy edit produces fresh proposed notices while preserving test receipts.
         p=self.staff.get(BASE+'/policy').json;p['configuration']['intervals'][0]['amount']=1
         self.assertEqual(self.staff.put(BASE+'/policy',json={'revision':p['revision'],'configuration':p['configuration'],'reason':'Synthetic replacement'},headers=HEAD).status_code,200)
+        for n in self.notices():
+            if n['recipient_id']==self.ids['alice'] and n['state']=='delivery_disabled':
+                self.assertEqual(self.staff.post(BASE+f"/notifications/{n['id']}/decision",json=dict(
+                    identity=n['identity'],review_revision=n['review_revision'],action='approve',
+                    reason='Synthetic revised capture-only approval',override=False),headers=HEAD).status_code,200)
         with patch.object(IsolatedTestTransport,'send',side_effect=RuntimeError('Synthetic sink failure')),patch('notification_delivery.local_today',return_value=date(2027,1,31)),self.app.app_context(),transaction() as s:
             s.info['isolated_notification_test']=True
             dispatch_isolated(s,IsolatedTestTransport(),default_policy())
